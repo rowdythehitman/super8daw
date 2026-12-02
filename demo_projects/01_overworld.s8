@@ -1,0 +1,3027 @@
+{
+  "name": "OVERWORLD",
+  "bpm": 150.0,
+  "swing": 0.0,
+  "channels": [
+    {
+      "id": 1,
+      "name": "DRUMS",
+      "color": 12,
+      "kind": {
+        "Drums": {
+          "pads": [
+            {
+              "name": "KICK",
+              "layers": [
+                {
+                  "inst": {
+                    "source": "NesTriangle",
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 110.0,
+                      "sustain": 0.0,
+                      "release_ms": 5.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 24.0,
+                      "time_ms": 70.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 36
+                },
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": false
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 25.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 54
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "SNARE",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": false
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 160.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 57
+                },
+                {
+                  "inst": {
+                    "source": {
+                      "NesPulse": {
+                        "duty": 2
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 60.0,
+                      "sustain": 0.0,
+                      "release_ms": 5.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 7.0,
+                      "time_ms": 50.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 55
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "HAT CL",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": false
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 35.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 62
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 1,
+              "tune": 0
+            },
+            {
+              "name": "HAT OP",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": false
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 280.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 62
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 1,
+              "tune": 0
+            },
+            {
+              "name": "TOM",
+              "layers": [
+                {
+                  "inst": {
+                    "source": "NesTriangle",
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.0,
+                      "release_ms": 5.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 10.0,
+                      "time_ms": 150.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 45
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "CRASH",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": false
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 900.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "CLAP",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": false
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 110.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 59
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "METAL",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "NesNoise": {
+                        "short": true
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 120.0,
+                      "sustain": 0.0,
+                      "release_ms": 10.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 20
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 58
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            }
+          ]
+        }
+      },
+      "volume": 0.8,
+      "pan": 0.0,
+      "mute": false,
+      "solo": false,
+      "echo": 0.0,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 2,
+      "name": "LEAD",
+      "color": 8,
+      "kind": {
+        "Synth": {
+          "source": {
+            "NesPulse": {
+              "duty": 2
+            }
+          },
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 400.0,
+            "sustain": 0.6,
+            "release_ms": 60.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 20
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.25,
+            "rate_hz": 6.0,
+            "delay_ms": 280.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.75,
+      "pan": -0.1,
+      "mute": false,
+      "solo": false,
+      "echo": 0.15,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 3,
+      "name": "FAKE ECHO",
+      "color": 11,
+      "kind": {
+        "Synth": {
+          "source": {
+            "NesPulse": {
+              "duty": 1
+            }
+          },
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 300.0,
+            "sustain": 0.55,
+            "release_ms": 80.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 20
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.2,
+            "rate_hz": 5.5,
+            "delay_ms": 300.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.42,
+      "pan": 0.45,
+      "mute": false,
+      "solo": false,
+      "echo": 0.0,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 4,
+      "name": "ARP",
+      "color": 9,
+      "kind": {
+        "Synth": {
+          "source": {
+            "NesPulse": {
+              "duty": 0
+            }
+          },
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 300.0,
+            "sustain": 0.5,
+            "release_ms": 40.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 20
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.0,
+            "rate_hz": 6.0,
+            "delay_ms": 250.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": true,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.45,
+      "pan": -0.4,
+      "mute": false,
+      "solo": false,
+      "echo": 0.1,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 5,
+      "name": "TRI BASS",
+      "color": 14,
+      "kind": {
+        "Synth": {
+          "source": "NesTriangle",
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 0.0,
+            "sustain": 1.0,
+            "release_ms": 10.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 20
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.0,
+            "rate_hz": 6.0,
+            "delay_ms": 250.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.95,
+      "pan": 0.0,
+      "mute": false,
+      "solo": false,
+      "echo": 0.0,
+      "crush": 1,
+      "bits": 16
+    }
+  ],
+  "patterns": [
+    {
+      "id": 9,
+      "name": "BEAT",
+      "color": 12,
+      "len": 384,
+      "notes": {
+        "1": [
+          {
+            "start": 0,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 0,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 48,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 336,
+            "len": 24,
+            "key": 3,
+            "vel": 100
+          }
+        ]
+      },
+      "folder": 6
+    },
+    {
+      "id": 10,
+      "name": "BEAT + CRASH",
+      "color": 12,
+      "len": 384,
+      "notes": {
+        "1": [
+          {
+            "start": 0,
+            "len": 24,
+            "key": 0,
+            "vel": 125
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 48,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 336,
+            "len": 24,
+            "key": 3,
+            "vel": 100
+          },
+          {
+            "start": 0,
+            "len": 24,
+            "key": 5,
+            "vel": 100
+          }
+        ]
+      },
+      "folder": 6
+    },
+    {
+      "id": 11,
+      "name": "FILL",
+      "color": 14,
+      "len": 384,
+      "notes": {
+        "1": [
+          {
+            "start": 0,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 312,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 336,
+            "len": 24,
+            "key": 1,
+            "vel": 125
+          },
+          {
+            "start": 360,
+            "len": 24,
+            "key": 1,
+            "vel": 125
+          },
+          {
+            "start": 0,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 48,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 4,
+            "vel": 68
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 4,
+            "vel": 100
+          }
+        ]
+      },
+      "folder": 6
+    },
+    {
+      "id": 12,
+      "name": "CHORDS A",
+      "color": 9,
+      "len": 1536,
+      "notes": {
+        "4": [
+          {
+            "start": 0,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 0,
+            "len": 384,
+            "key": 64,
+            "vel": 95
+          },
+          {
+            "start": 0,
+            "len": 384,
+            "key": 67,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 57,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 64,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 53,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 57,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 384,
+            "key": 55,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 384,
+            "key": 59,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 384,
+            "key": 62,
+            "vel": 95
+          }
+        ],
+        "5": [
+          {
+            "start": 0,
+            "len": 48,
+            "key": 48,
+            "vel": 110
+          },
+          {
+            "start": 48,
+            "len": 48,
+            "key": 60,
+            "vel": 110
+          },
+          {
+            "start": 96,
+            "len": 48,
+            "key": 48,
+            "vel": 110
+          },
+          {
+            "start": 144,
+            "len": 48,
+            "key": 60,
+            "vel": 110
+          },
+          {
+            "start": 192,
+            "len": 48,
+            "key": 48,
+            "vel": 110
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 60,
+            "vel": 110
+          },
+          {
+            "start": 288,
+            "len": 48,
+            "key": 48,
+            "vel": 110
+          },
+          {
+            "start": 336,
+            "len": 48,
+            "key": 60,
+            "vel": 110
+          },
+          {
+            "start": 384,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 432,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 480,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 576,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 624,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 672,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 720,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 768,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 816,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 864,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 912,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 960,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 1008,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 1056,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 1104,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 1152,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 1200,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 1248,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 1296,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 1344,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 1392,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 1440,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 1488,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          }
+        ]
+      },
+      "folder": 7
+    },
+    {
+      "id": 13,
+      "name": "CHORDS B",
+      "color": 10,
+      "len": 1536,
+      "notes": {
+        "4": [
+          {
+            "start": 0,
+            "len": 384,
+            "key": 53,
+            "vel": 95
+          },
+          {
+            "start": 0,
+            "len": 384,
+            "key": 57,
+            "vel": 95
+          },
+          {
+            "start": 0,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 55,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 59,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 62,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 52,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 55,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 59,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 384,
+            "key": 57,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 384,
+            "key": 64,
+            "vel": 95
+          }
+        ],
+        "5": [
+          {
+            "start": 0,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 48,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 96,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 144,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 192,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 288,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 336,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 384,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 432,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 480,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 576,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 624,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 672,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 720,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 768,
+            "len": 48,
+            "key": 40,
+            "vel": 110
+          },
+          {
+            "start": 816,
+            "len": 48,
+            "key": 52,
+            "vel": 110
+          },
+          {
+            "start": 864,
+            "len": 48,
+            "key": 40,
+            "vel": 110
+          },
+          {
+            "start": 912,
+            "len": 48,
+            "key": 52,
+            "vel": 110
+          },
+          {
+            "start": 960,
+            "len": 48,
+            "key": 40,
+            "vel": 110
+          },
+          {
+            "start": 1008,
+            "len": 48,
+            "key": 52,
+            "vel": 110
+          },
+          {
+            "start": 1056,
+            "len": 48,
+            "key": 40,
+            "vel": 110
+          },
+          {
+            "start": 1104,
+            "len": 48,
+            "key": 52,
+            "vel": 110
+          },
+          {
+            "start": 1152,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 1200,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 1248,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 1296,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 1344,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 1392,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          },
+          {
+            "start": 1440,
+            "len": 48,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 1488,
+            "len": 48,
+            "key": 57,
+            "vel": 110
+          }
+        ]
+      },
+      "folder": 8
+    },
+    {
+      "id": 14,
+      "name": "MELODY A",
+      "color": 11,
+      "len": 1536,
+      "notes": {
+        "2": [
+          {
+            "start": 0,
+            "len": 48,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 48,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 48,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 480,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 96,
+            "key": 72,
+            "vel": 100
+          },
+          {
+            "start": 672,
+            "len": 96,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 768,
+            "len": 48,
+            "key": 77,
+            "vel": 100
+          },
+          {
+            "start": 816,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 864,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 960,
+            "len": 48,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 1008,
+            "len": 48,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 1056,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 1152,
+            "len": 96,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 1248,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 1296,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 1344,
+            "len": 192,
+            "key": 74,
+            "vel": 100
+          }
+        ],
+        "3": [
+          {
+            "start": 72,
+            "len": 48,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 120,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 168,
+            "len": 96,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 264,
+            "len": 48,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 312,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 360,
+            "len": 96,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 456,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 552,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 600,
+            "len": 48,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 648,
+            "len": 96,
+            "key": 72,
+            "vel": 80
+          },
+          {
+            "start": 744,
+            "len": 96,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 840,
+            "len": 48,
+            "key": 77,
+            "vel": 80
+          },
+          {
+            "start": 888,
+            "len": 48,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 936,
+            "len": 96,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 1032,
+            "len": 48,
+            "key": 86,
+            "vel": 80
+          },
+          {
+            "start": 1080,
+            "len": 48,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 1128,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 1224,
+            "len": 96,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 1320,
+            "len": 48,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 1368,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 1416,
+            "len": 120,
+            "key": 74,
+            "vel": 80
+          }
+        ]
+      },
+      "folder": 7
+    },
+    {
+      "id": 15,
+      "name": "MELODY A (END)",
+      "color": 11,
+      "len": 1536,
+      "notes": {
+        "2": [
+          {
+            "start": 0,
+            "len": 48,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 48,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 48,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 480,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 96,
+            "key": 72,
+            "vel": 100
+          },
+          {
+            "start": 672,
+            "len": 96,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 768,
+            "len": 48,
+            "key": 77,
+            "vel": 100
+          },
+          {
+            "start": 816,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 864,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 960,
+            "len": 48,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 1008,
+            "len": 48,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 1056,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 1152,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 1200,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 1248,
+            "len": 48,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 1296,
+            "len": 48,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 1344,
+            "len": 192,
+            "key": 84,
+            "vel": 122
+          }
+        ],
+        "3": [
+          {
+            "start": 72,
+            "len": 48,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 120,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 168,
+            "len": 96,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 264,
+            "len": 48,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 312,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 360,
+            "len": 96,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 456,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 552,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 600,
+            "len": 48,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 648,
+            "len": 96,
+            "key": 72,
+            "vel": 80
+          },
+          {
+            "start": 744,
+            "len": 96,
+            "key": 76,
+            "vel": 80
+          },
+          {
+            "start": 840,
+            "len": 48,
+            "key": 77,
+            "vel": 80
+          },
+          {
+            "start": 888,
+            "len": 48,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 936,
+            "len": 96,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 1032,
+            "len": 48,
+            "key": 86,
+            "vel": 80
+          },
+          {
+            "start": 1080,
+            "len": 48,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 1128,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 1224,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 1272,
+            "len": 48,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 1320,
+            "len": 48,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 1368,
+            "len": 48,
+            "key": 86,
+            "vel": 80
+          },
+          {
+            "start": 1416,
+            "len": 120,
+            "key": 84,
+            "vel": 97
+          }
+        ]
+      },
+      "folder": 7
+    },
+    {
+      "id": 16,
+      "name": "MELODY B",
+      "color": 15,
+      "len": 1536,
+      "notes": {
+        "2": [
+          {
+            "start": 0,
+            "len": 144,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 96,
+            "key": 77,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 96,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 672,
+            "len": 96,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 768,
+            "len": 96,
+            "key": 88,
+            "vel": 122
+          },
+          {
+            "start": 864,
+            "len": 96,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 960,
+            "len": 96,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 1056,
+            "len": 96,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 1152,
+            "len": 192,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 1440,
+            "len": 48,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 1488,
+            "len": 48,
+            "key": 79,
+            "vel": 100
+          }
+        ],
+        "3": [
+          {
+            "start": 72,
+            "len": 144,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 216,
+            "len": 48,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 264,
+            "len": 96,
+            "key": 77,
+            "vel": 80
+          },
+          {
+            "start": 360,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 456,
+            "len": 144,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 600,
+            "len": 48,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 648,
+            "len": 96,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 744,
+            "len": 96,
+            "key": 86,
+            "vel": 80
+          },
+          {
+            "start": 840,
+            "len": 96,
+            "key": 88,
+            "vel": 97
+          },
+          {
+            "start": 936,
+            "len": 96,
+            "key": 86,
+            "vel": 80
+          },
+          {
+            "start": 1032,
+            "len": 96,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 1128,
+            "len": 96,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 1224,
+            "len": 192,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 1512,
+            "len": 24,
+            "key": 76,
+            "vel": 80
+          }
+        ]
+      },
+      "folder": 8
+    },
+    {
+      "id": 17,
+      "name": "OUTRO",
+      "color": 8,
+      "len": 1536,
+      "notes": {
+        "1": [
+          {
+            "start": 0,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 0,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 48,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 2,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 480,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 600,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 624,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 648,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 672,
+            "len": 24,
+            "key": 1,
+            "vel": 125
+          },
+          {
+            "start": 696,
+            "len": 24,
+            "key": 1,
+            "vel": 125
+          },
+          {
+            "start": 720,
+            "len": 24,
+            "key": 1,
+            "vel": 125
+          },
+          {
+            "start": 744,
+            "len": 24,
+            "key": 1,
+            "vel": 125
+          },
+          {
+            "start": 768,
+            "len": 24,
+            "key": 0,
+            "vel": 125
+          },
+          {
+            "start": 768,
+            "len": 24,
+            "key": 5,
+            "vel": 125
+          }
+        ],
+        "2": [
+          {
+            "start": 0,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 96,
+            "key": 77,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 96,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 480,
+            "len": 96,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 96,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 672,
+            "len": 96,
+            "key": 83,
+            "vel": 100
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 84,
+            "vel": 122
+          }
+        ],
+        "3": [
+          {
+            "start": 72,
+            "len": 96,
+            "key": 84,
+            "vel": 80
+          },
+          {
+            "start": 168,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 264,
+            "len": 96,
+            "key": 77,
+            "vel": 80
+          },
+          {
+            "start": 360,
+            "len": 96,
+            "key": 81,
+            "vel": 80
+          },
+          {
+            "start": 456,
+            "len": 96,
+            "key": 86,
+            "vel": 80
+          },
+          {
+            "start": 552,
+            "len": 96,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 648,
+            "len": 96,
+            "key": 79,
+            "vel": 80
+          },
+          {
+            "start": 744,
+            "len": 96,
+            "key": 83,
+            "vel": 80
+          },
+          {
+            "start": 840,
+            "len": 384,
+            "key": 84,
+            "vel": 97
+          }
+        ],
+        "4": [
+          {
+            "start": 0,
+            "len": 384,
+            "key": 53,
+            "vel": 95
+          },
+          {
+            "start": 0,
+            "len": 384,
+            "key": 57,
+            "vel": 95
+          },
+          {
+            "start": 0,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 55,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 59,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 384,
+            "key": 62,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 60,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 64,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 67,
+            "vel": 95
+          }
+        ],
+        "5": [
+          {
+            "start": 0,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 48,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 96,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 144,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 192,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 288,
+            "len": 48,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 336,
+            "len": 48,
+            "key": 53,
+            "vel": 110
+          },
+          {
+            "start": 384,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 432,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 480,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 576,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 624,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 672,
+            "len": 48,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 720,
+            "len": 48,
+            "key": 55,
+            "vel": 110
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 36,
+            "vel": 120
+          }
+        ]
+      },
+      "folder": 8
+    }
+  ],
+  "folders": [
+    {
+      "id": 6,
+      "name": "DRUMS",
+      "color": 9
+    },
+    {
+      "id": 7,
+      "name": "VERSE",
+      "color": 12
+    },
+    {
+      "id": 8,
+      "name": "BRIDGE + END",
+      "color": 14
+    }
+  ],
+  "clips": [
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 0,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 384,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 768,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 1152,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 1536,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 1920,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 2304,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 2688,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 3072,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 3456,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 3840,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 4224,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 4608,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 4992,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 5376,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 5760,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 6144,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 6528,
+      "len": 384
+    },
+    {
+      "pattern": 9,
+      "lane": 0,
+      "start": 6912,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 7296,
+      "len": 384
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 0,
+      "len": 1536
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 1536,
+      "len": 1536
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 3072,
+      "len": 1536
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 6144,
+      "len": 1536
+    },
+    {
+      "pattern": 13,
+      "lane": 1,
+      "start": 4608,
+      "len": 1536
+    },
+    {
+      "pattern": 14,
+      "lane": 2,
+      "start": 1536,
+      "len": 1536
+    },
+    {
+      "pattern": 15,
+      "lane": 2,
+      "start": 3072,
+      "len": 1536
+    },
+    {
+      "pattern": 16,
+      "lane": 2,
+      "start": 4608,
+      "len": 1536
+    },
+    {
+      "pattern": 15,
+      "lane": 2,
+      "start": 6144,
+      "len": 1536
+    },
+    {
+      "pattern": 17,
+      "lane": 3,
+      "start": 7680,
+      "len": 1536
+    }
+  ],
+  "echo": {
+    "delay": 6,
+    "feedback": 0.45,
+    "volume": 0.5,
+    "fir": [
+      12,
+      33,
+      43,
+      43,
+      19,
+      -2,
+      -13,
+      -7
+    ],
+    "fir_preset": 1
+  },
+  "master": 0.52,
+  "nes_filter": "Warm",
+  "next_id": 17,
+  "loop_region": [
+    1536,
+    4608
+  ],
+  "loop_on": false,
+  "scale": {
+    "root": 0,
+    "kind": "Major",
+    "lock": false
+  },
+  "samples": []
+}

@@ -2130,6 +2130,12 @@ mod screenshots {
             let chan = a.sel_chan;
             a.finish_sample_import(SampleImport { wav, opts: sample_import::Options { name: "VOX".into(), loop_from: Some(0.5), ..Default::default() }, loop_pct: 50.0, chan, layer: None });
         });
+        for (file, p) in crate::demos::all() {
+            shoot(&format!("demo_{file}"), move |a| {
+                a.load_project(p, None);
+                a.view = View::Song;
+            });
+        }
         shoot("loop_scale", |a| {
             a.view = View::Song;
             a.project.loop_region = Some((4 * BAR, 8 * BAR));

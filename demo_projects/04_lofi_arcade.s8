@@ -1,0 +1,2094 @@
+{
+  "name": "LO-FI ARCADE",
+  "bpm": 80.0,
+  "swing": 0.32,
+  "channels": [
+    {
+      "id": 2,
+      "name": "DUSTY DRUMS",
+      "color": 12,
+      "kind": {
+        "Drums": {
+          "pads": [
+            {
+              "name": "KICK",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Kick"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "SNARE",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Snare"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "HAT CL",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "HatClosed"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 1,
+              "tune": 0
+            },
+            {
+              "name": "HAT OP",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "HatOpen"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 1,
+              "tune": 0
+            },
+            {
+              "name": "TOM",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Tom"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "CRASH",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Crash"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "CLAP",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Clap"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "RIM",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Rim"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "COWBELL",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Cowbell"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            },
+            {
+              "name": "SHAKER",
+              "layers": [
+                {
+                  "inst": {
+                    "source": {
+                      "Snes": {
+                        "sample": "Shaker"
+                      }
+                    },
+                    "env": {
+                      "attack_ms": 0.0,
+                      "decay_ms": 200.0,
+                      "sustain": 0.7,
+                      "release_ms": 80.0
+                    },
+                    "adsr": {
+                      "attack": 15,
+                      "decay": 7,
+                      "sustain_level": 7,
+                      "sustain_rate": 0,
+                      "release": 31
+                    },
+                    "volume": 1.0,
+                    "vibrato": {
+                      "depth": 0.0,
+                      "rate_hz": 6.0,
+                      "delay_ms": 250.0
+                    },
+                    "sweep": {
+                      "semis": 0.0,
+                      "time_ms": 0.0
+                    },
+                    "arp": {
+                      "enabled": false,
+                      "mode": "Up",
+                      "rate": {
+                        "Frames": 2
+                      },
+                      "octaves": 1,
+                      "chord": "Held"
+                    },
+                    "glide_ms": 0.0,
+                    "mono": false,
+                    "transpose": 0,
+                    "fine": 0.0,
+                    "duty2": 0,
+                    "duty_frames": 0
+                  },
+                  "key": 60
+                }
+              ],
+              "volume": 1.0,
+              "pan": 0.0,
+              "choke": 0,
+              "tune": 0
+            }
+          ]
+        }
+      },
+      "volume": 0.75,
+      "pan": 0.0,
+      "mute": false,
+      "solo": false,
+      "echo": 0.05,
+      "crush": 3,
+      "bits": 7
+    },
+    {
+      "id": 3,
+      "name": "E.PIANO",
+      "color": 8,
+      "kind": {
+        "Synth": {
+          "source": {
+            "Snes": {
+              "sample": "EPiano"
+            }
+          },
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 200.0,
+            "sustain": 0.7,
+            "release_ms": 80.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 16
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.0,
+            "rate_hz": 6.0,
+            "delay_ms": 250.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.5,
+      "pan": -0.15,
+      "mute": false,
+      "solo": false,
+      "echo": 0.35,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 4,
+      "name": "TRI BASS",
+      "color": 11,
+      "kind": {
+        "Synth": {
+          "source": "NesTriangle",
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 0.0,
+            "sustain": 1.0,
+            "release_ms": 10.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 20
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.0,
+            "rate_hz": 6.0,
+            "delay_ms": 250.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.8,
+      "pan": 0.0,
+      "mute": false,
+      "solo": false,
+      "echo": 0.0,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 5,
+      "name": "OOH VOX",
+      "color": 9,
+      "kind": {
+        "Synth": {
+          "source": {
+            "Snes": {
+              "sample": {
+                "User": 1
+              }
+            }
+          },
+          "env": {
+            "attack_ms": 0.0,
+            "decay_ms": 200.0,
+            "sustain": 0.7,
+            "release_ms": 80.0
+          },
+          "adsr": {
+            "attack": 10,
+            "decay": 5,
+            "sustain_level": 6,
+            "sustain_rate": 0,
+            "release": 14
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.0,
+            "rate_hz": 6.0,
+            "delay_ms": 250.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.5,
+      "pan": 0.3,
+      "mute": false,
+      "solo": false,
+      "echo": 0.55,
+      "crush": 1,
+      "bits": 16
+    },
+    {
+      "id": 6,
+      "name": "SOFT LEAD",
+      "color": 14,
+      "kind": {
+        "Synth": {
+          "source": {
+            "NesPulse": {
+              "duty": 2
+            }
+          },
+          "env": {
+            "attack_ms": 180.0,
+            "decay_ms": 600.0,
+            "sustain": 0.45,
+            "release_ms": 300.0
+          },
+          "adsr": {
+            "attack": 15,
+            "decay": 7,
+            "sustain_level": 7,
+            "sustain_rate": 0,
+            "release": 20
+          },
+          "volume": 1.0,
+          "vibrato": {
+            "depth": 0.15,
+            "rate_hz": 4.5,
+            "delay_ms": 400.0
+          },
+          "sweep": {
+            "semis": 0.0,
+            "time_ms": 0.0
+          },
+          "arp": {
+            "enabled": false,
+            "mode": "Up",
+            "rate": {
+              "Frames": 2
+            },
+            "octaves": 1,
+            "chord": "Held"
+          },
+          "glide_ms": 0.0,
+          "mono": false,
+          "transpose": 0,
+          "fine": 0.0,
+          "duty2": 0,
+          "duty_frames": 0
+        }
+      },
+      "volume": 0.42,
+      "pan": 0.1,
+      "mute": false,
+      "solo": false,
+      "echo": 0.5,
+      "crush": 1,
+      "bits": 16
+    }
+  ],
+  "patterns": [
+    {
+      "id": 10,
+      "name": "DUSTY BEAT",
+      "color": 5,
+      "len": 384,
+      "notes": {
+        "2": [
+          {
+            "start": 0,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 168,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 0,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 48,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 144,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 336,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 7,
+            "vel": 68
+          }
+        ]
+      },
+      "folder": 7
+    },
+    {
+      "id": 11,
+      "name": "DUSTY BEAT 2",
+      "color": 5,
+      "len": 384,
+      "notes": {
+        "2": [
+          {
+            "start": 0,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 168,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 312,
+            "len": 24,
+            "key": 0,
+            "vel": 100
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 1,
+            "vel": 100
+          },
+          {
+            "start": 360,
+            "len": 24,
+            "key": 1,
+            "vel": 68
+          },
+          {
+            "start": 0,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 48,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 96,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 144,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 192,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 240,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 288,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 336,
+            "len": 24,
+            "key": 2,
+            "vel": 68
+          },
+          {
+            "start": 336,
+            "len": 24,
+            "key": 3,
+            "vel": 68
+          }
+        ]
+      },
+      "folder": 7
+    },
+    {
+      "id": 12,
+      "name": "CHORDS A",
+      "color": 14,
+      "len": 1536,
+      "notes": {
+        "3": [
+          {
+            "start": 0,
+            "len": 144,
+            "key": 53,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 53,
+            "vel": 70
+          },
+          {
+            "start": 0,
+            "len": 144,
+            "key": 57,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 57,
+            "vel": 70
+          },
+          {
+            "start": 0,
+            "len": 144,
+            "key": 60,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 60,
+            "vel": 70
+          },
+          {
+            "start": 0,
+            "len": 144,
+            "key": 64,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 64,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 57,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 57,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 60,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 60,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 64,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 64,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 67,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 67,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 50,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 50,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 53,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 53,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 57,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 57,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 60,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 60,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 46,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 46,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 50,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 50,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 53,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 53,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 57,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 57,
+            "vel": 70
+          }
+        ],
+        "4": [
+          {
+            "start": 0,
+            "len": 144,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 168,
+            "len": 48,
+            "key": 41,
+            "vel": 80
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 53,
+            "vel": 90
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 48,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 45,
+            "vel": 110
+          },
+          {
+            "start": 552,
+            "len": 48,
+            "key": 45,
+            "vel": 80
+          },
+          {
+            "start": 624,
+            "len": 48,
+            "key": 57,
+            "vel": 90
+          },
+          {
+            "start": 672,
+            "len": 96,
+            "key": 52,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 38,
+            "vel": 110
+          },
+          {
+            "start": 936,
+            "len": 48,
+            "key": 38,
+            "vel": 80
+          },
+          {
+            "start": 1008,
+            "len": 48,
+            "key": 50,
+            "vel": 90
+          },
+          {
+            "start": 1056,
+            "len": 96,
+            "key": 45,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 46,
+            "vel": 110
+          },
+          {
+            "start": 1320,
+            "len": 48,
+            "key": 46,
+            "vel": 80
+          },
+          {
+            "start": 1392,
+            "len": 48,
+            "key": 58,
+            "vel": 90
+          },
+          {
+            "start": 1440,
+            "len": 96,
+            "key": 53,
+            "vel": 95
+          }
+        ]
+      },
+      "folder": 8
+    },
+    {
+      "id": 13,
+      "name": "CHORDS B",
+      "color": 15,
+      "len": 1536,
+      "notes": {
+        "3": [
+          {
+            "start": 0,
+            "len": 144,
+            "key": 55,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 55,
+            "vel": 70
+          },
+          {
+            "start": 0,
+            "len": 144,
+            "key": 58,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 58,
+            "vel": 70
+          },
+          {
+            "start": 0,
+            "len": 144,
+            "key": 62,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 62,
+            "vel": 70
+          },
+          {
+            "start": 0,
+            "len": 144,
+            "key": 65,
+            "vel": 85
+          },
+          {
+            "start": 240,
+            "len": 120,
+            "key": 65,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 48,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 48,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 52,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 52,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 55,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 55,
+            "vel": 70
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 58,
+            "vel": 85
+          },
+          {
+            "start": 624,
+            "len": 120,
+            "key": 58,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 53,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 53,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 57,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 57,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 60,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 60,
+            "vel": 70
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 64,
+            "vel": 85
+          },
+          {
+            "start": 1008,
+            "len": 120,
+            "key": 64,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 53,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 53,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 57,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 57,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 60,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 60,
+            "vel": 70
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 64,
+            "vel": 85
+          },
+          {
+            "start": 1392,
+            "len": 120,
+            "key": 64,
+            "vel": 70
+          }
+        ],
+        "4": [
+          {
+            "start": 0,
+            "len": 144,
+            "key": 43,
+            "vel": 110
+          },
+          {
+            "start": 168,
+            "len": 48,
+            "key": 43,
+            "vel": 80
+          },
+          {
+            "start": 240,
+            "len": 48,
+            "key": 55,
+            "vel": 90
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 50,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 36,
+            "vel": 110
+          },
+          {
+            "start": 552,
+            "len": 48,
+            "key": 36,
+            "vel": 80
+          },
+          {
+            "start": 624,
+            "len": 48,
+            "key": 48,
+            "vel": 90
+          },
+          {
+            "start": 672,
+            "len": 96,
+            "key": 43,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 144,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 936,
+            "len": 48,
+            "key": 41,
+            "vel": 80
+          },
+          {
+            "start": 1008,
+            "len": 48,
+            "key": 53,
+            "vel": 90
+          },
+          {
+            "start": 1056,
+            "len": 96,
+            "key": 48,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 144,
+            "key": 41,
+            "vel": 110
+          },
+          {
+            "start": 1320,
+            "len": 48,
+            "key": 41,
+            "vel": 80
+          },
+          {
+            "start": 1392,
+            "len": 48,
+            "key": 53,
+            "vel": 90
+          },
+          {
+            "start": 1440,
+            "len": 96,
+            "key": 48,
+            "vel": 95
+          }
+        ]
+      },
+      "folder": 8
+    },
+    {
+      "id": 14,
+      "name": "VOX A",
+      "color": 13,
+      "len": 1536,
+      "notes": {
+        "5": [
+          {
+            "start": 0,
+            "len": 288,
+            "key": 69,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 288,
+            "key": 67,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 288,
+            "key": 65,
+            "vel": 95
+          },
+          {
+            "start": 1152,
+            "len": 192,
+            "key": 62,
+            "vel": 95
+          },
+          {
+            "start": 1344,
+            "len": 192,
+            "key": 65,
+            "vel": 95
+          }
+        ]
+      },
+      "folder": 9
+    },
+    {
+      "id": 15,
+      "name": "VOX B",
+      "color": 13,
+      "len": 1536,
+      "notes": {
+        "5": [
+          {
+            "start": 0,
+            "len": 336,
+            "key": 74,
+            "vel": 95
+          },
+          {
+            "start": 384,
+            "len": 336,
+            "key": 72,
+            "vel": 95
+          },
+          {
+            "start": 768,
+            "len": 720,
+            "key": 69,
+            "vel": 95
+          }
+        ]
+      },
+      "folder": 9
+    },
+    {
+      "id": 16,
+      "name": "TOPLINE A",
+      "color": 11,
+      "len": 1536,
+      "notes": {
+        "6": [
+          {
+            "start": 96,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 48,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 96,
+            "key": 88,
+            "vel": 100
+          },
+          {
+            "start": 288,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 144,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 528,
+            "len": 48,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 192,
+            "key": 72,
+            "vel": 100
+          },
+          {
+            "start": 864,
+            "len": 48,
+            "key": 77,
+            "vel": 100
+          },
+          {
+            "start": 912,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 960,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 1056,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 1152,
+            "len": 192,
+            "key": 86,
+            "vel": 100
+          },
+          {
+            "start": 1344,
+            "len": 96,
+            "key": 84,
+            "vel": 100
+          },
+          {
+            "start": 1440,
+            "len": 96,
+            "key": 81,
+            "vel": 100
+          }
+        ]
+      },
+      "folder": 9
+    },
+    {
+      "id": 17,
+      "name": "TOPLINE B",
+      "color": 10,
+      "len": 1536,
+      "notes": {
+        "6": [
+          {
+            "start": 0,
+            "len": 144,
+            "key": 82,
+            "vel": 100
+          },
+          {
+            "start": 144,
+            "len": 48,
+            "key": 81,
+            "vel": 100
+          },
+          {
+            "start": 192,
+            "len": 192,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 384,
+            "len": 96,
+            "key": 76,
+            "vel": 100
+          },
+          {
+            "start": 480,
+            "len": 96,
+            "key": 79,
+            "vel": 100
+          },
+          {
+            "start": 576,
+            "len": 192,
+            "key": 82,
+            "vel": 100
+          },
+          {
+            "start": 768,
+            "len": 384,
+            "key": 81,
+            "vel": 100
+          }
+        ]
+      },
+      "folder": 9
+    }
+  ],
+  "folders": [
+    {
+      "id": 7,
+      "name": "BEATS",
+      "color": 9
+    },
+    {
+      "id": 8,
+      "name": "CHORDS",
+      "color": 12
+    },
+    {
+      "id": 9,
+      "name": "TOPLINE",
+      "color": 14
+    }
+  ],
+  "clips": [
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 0,
+      "len": 1536
+    },
+    {
+      "pattern": 14,
+      "lane": 2,
+      "start": 0,
+      "len": 1536
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 1536,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 1920,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 2304,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 2688,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 3072,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 3456,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 3840,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 4224,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 4608,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 4992,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 5376,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 5760,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 6144,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 6528,
+      "len": 384
+    },
+    {
+      "pattern": 10,
+      "lane": 0,
+      "start": 6912,
+      "len": 384
+    },
+    {
+      "pattern": 11,
+      "lane": 0,
+      "start": 7296,
+      "len": 384
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 1536,
+      "len": 1536
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 3072,
+      "len": 1536
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 6144,
+      "len": 1536
+    },
+    {
+      "pattern": 13,
+      "lane": 1,
+      "start": 4608,
+      "len": 1536
+    },
+    {
+      "pattern": 14,
+      "lane": 2,
+      "start": 3072,
+      "len": 1536
+    },
+    {
+      "pattern": 14,
+      "lane": 2,
+      "start": 6144,
+      "len": 1536
+    },
+    {
+      "pattern": 15,
+      "lane": 2,
+      "start": 4608,
+      "len": 1536
+    },
+    {
+      "pattern": 16,
+      "lane": 3,
+      "start": 1536,
+      "len": 1536
+    },
+    {
+      "pattern": 16,
+      "lane": 3,
+      "start": 3072,
+      "len": 1536
+    },
+    {
+      "pattern": 16,
+      "lane": 3,
+      "start": 6144,
+      "len": 1536
+    },
+    {
+      "pattern": 17,
+      "lane": 3,
+      "start": 4608,
+      "len": 1536
+    },
+    {
+      "pattern": 12,
+      "lane": 1,
+      "start": 7680,
+      "len": 1536
+    },
+    {
+      "pattern": 15,
+      "lane": 2,
+      "start": 7680,
+      "len": 1536
+    }
+  ],
+  "echo": {
+    "delay": 12,
+    "feedback": 0.45,
+    "volume": 0.5,
+    "fir": [
+      24,
+      24,
+      24,
+      24,
+      16,
+      8,
+      4,
+      0
+    ],
+    "fir_preset": 3
+  },
+  "master": 0.95,
+  "nes_filter": "Warm",
+  "next_id": 17,
+  "loop_region": null,
+  "loop_on": false,
+  "scale": {
+    "root": 5,
+    "kind": "Major",
+    "lock": false
+  },
+  "samples": [
+    {
+      "id": 1,
+      "name": "OOH VOX",
+      "root_key": 57,
+      "rate": 16000,
+      "loop_start": 10224,
+      "brr": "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"
+    }
+  ]
+}

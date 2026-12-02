@@ -4,6 +4,8 @@
 mod audio;
 mod b64;
 mod chip;
+#[cfg(test)]
+mod demos;
 mod engine;
 mod export;
 mod input;

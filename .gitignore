@@ -2,3 +2,4 @@
 *.wav
 *.mp3
 *.ogg
+!demo_projects/**/*.wav
