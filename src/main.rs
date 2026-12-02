@@ -6,6 +6,7 @@ mod chip;
 mod engine;
 mod export;
 mod input;
+mod midi_file;
 mod presets;
 mod project;
 mod storage;

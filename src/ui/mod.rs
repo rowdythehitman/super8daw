@@ -16,6 +16,7 @@ use crate::audio::Audio;
 use crate::engine::{Cmd, PlayMode};
 use crate::export::{self, Format};
 use crate::input::{midi, InputEvent, InputHub, InputSource, Target};
+use crate::midi_file;
 use crate::presets;
 use crate::storage::{self, Settings, Storage, UserPreset};
 use crate::project::*;
@@ -102,6 +103,23 @@ struct ExportJob {
     handle: Option<std::thread::JoinHandle<Result<PathBuf, String>>>,
 }
 
+struct MidiImport {
+    name: String,
+    song: midi_file::MidiSong,
+    choices: Vec<midi_file::PartChoice>,
+    style: midi_file::Style,
+    new_project: bool,
+    set_tempo: bool,
+}
+
+impl MidiImport {
+    fn guess_all(&mut self) {
+        for (i, (part, c)) in self.song.parts.iter().zip(self.choices.iter_mut()).enumerate() {
+            c.preset = midi_file::guess_preset(part, self.style, i).to_string();
+        }
+    }
+}
+
 struct ExportDialog {
     format: Format,
     song: bool,
@@ -151,6 +169,7 @@ pub struct App {
     autosave_timer: f64,
     /// project found in the autosave file at startup (offer to recover it)
     recover: Option<Project>,
+    midi_import: Option<MidiImport>,
     confirm_new: bool,
     confirm_quit: bool,
     allow_close: bool,
@@ -229,6 +248,7 @@ impl App {
             rename: None,
             closed_folders: Default::default(),
             lib_filter: String::new(),
+            midi_import: None,
             confirm_new: false,
             confirm_quit: false,
             allow_close: false,
@@ -399,6 +419,45 @@ impl App {
     fn open(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("SUPER8 project", &["s8", "json"]).pick_file() else { return };
         self.open_path(path);
+    }
+
+    fn pick_midi(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("MIDI file", &["mid", "midi", "smf"]).pick_file() else { return };
+        let res = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|d| midi_file::parse(&d));
+        match res {
+            Ok(song) if song.parts.is_empty() => self.set_status("THAT MIDI FILE HAS NO NOTES"),
+            Ok(song) => {
+                let name = path.file_stem().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_else(|| "MIDI".into());
+                let choices = song.parts.iter().map(|_| midi_file::PartChoice { include: true, preset: String::new() }).collect();
+                let mut imp = MidiImport { name, song, choices, style: midi_file::Style::Mixed, new_project: true, set_tempo: true };
+                imp.guess_all();
+                self.midi_import = Some(imp);
+            }
+            Err(e) => self.set_status(format!("MIDI IMPORT FAILED: {e}")),
+        }
+    }
+
+    fn finish_midi_import(&mut self, imp: MidiImport) {
+        let parts = imp.choices.iter().filter(|c| c.include).count();
+        if imp.new_project {
+            let mut p = Project::empty();
+            p.name = imp.name.clone();
+            midi_file::import(&mut p, &imp.song, &imp.choices, &imp.name, imp.set_tempo);
+            self.load_project(p, None);
+            self.saved = None;
+        } else {
+            let first_new = self.project.channels.len();
+            midi_file::import(&mut self.project, &imp.song, &imp.choices, &imp.name, imp.set_tempo);
+            if let Some(c) = self.project.channels.get(first_new) {
+                self.sel_chan = c.id;
+            }
+        }
+        if let Some(p) = self.project.patterns.iter().rev().find(|p| p.folder.is_some()) {
+            self.sel_pattern = p.id;
+        }
+        self.set_song_mode(true);
+        self.view = View::Song;
+        self.set_status(format!("IMPORTED {} PARTS FROM {}", parts, imp.name));
     }
 
     fn remember_recent(&mut self, path: &std::path::Path) {
@@ -577,6 +636,10 @@ impl App {
                     self.save(true);
                 }
                 ui.separator();
+                if ui.button("IMPORT MIDI FILE...").clicked() {
+                    ui.close();
+                    self.pick_midi();
+                }
                 if ui.button("EXPORT AUDIO...  CTRL+E").clicked() {
                     ui.close();
                     self.export_dialog = Some(ExportDialog { format: Format::Wav, song: self.song_mode, loops: 1 });
@@ -1307,6 +1370,76 @@ impl App {
         if let Some((f, s, l)) = start {
             self.start_export(f, s, l);
         }
+        let mut do_import: Option<bool> = None;
+        if let Some(imp) = &mut self.midi_import {
+            egui::Window::new("IMPORT MIDI").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.label(RichText::new(format!("{}  -  {} PARTS{}", imp.name, imp.song.parts.len(), imp.song.bpm.map(|b| format!(", {:.0} BPM", b)).unwrap_or_default())).color(WHITE));
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("SOUND STYLE").color(LAVENDER));
+                    let mut changed = false;
+                    for s in midi_file::Style::ALL {
+                        if chip_button(ui, imp.style == s, PINK, s.label()).clicked() {
+                            imp.style = s;
+                            changed = true;
+                        }
+                    }
+                    if changed {
+                        imp.guess_all();
+                    }
+                });
+                ui.separator();
+                let synth_names: Vec<&'static str> = presets::synth_presets().into_iter().map(|p| p.name).collect();
+                let kit_names: Vec<&'static str> = presets::kit_presets().into_iter().map(|(n, _)| n).collect();
+                egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                    egui::Grid::new("midi_parts").spacing([8.0, 4.0]).show(ui, |ui| {
+                        for (i, (part, c)) in imp.song.parts.iter().zip(imp.choices.iter_mut()).enumerate() {
+                            ui.checkbox(&mut c.include, "");
+                            ui.label(RichText::new(&part.name).color(if c.include { WHITE } else { DARK_GREY }));
+                            let (lo, hi) = part.key_range();
+                            let info = if part.is_drums() { format!("{} HITS", part.notes.len()) } else { format!("{} NOTES {}-{}", part.notes.len(), note_name(lo), note_name(hi)) };
+                            ui.label(RichText::new(info).color(LAVENDER));
+                            let names = if part.is_drums() { &kit_names } else { &synth_names };
+                            egui::ComboBox::from_id_salt(("midi_preset", i)).selected_text(&c.preset).width(150.0).show_ui(ui, |ui| {
+                                for n in names {
+                                    ui.selectable_value(&mut c.preset, n.to_string(), *n);
+                                }
+                            });
+                            ui.end_row();
+                        }
+                    });
+                });
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("INTO").color(LAVENDER));
+                    if chip_button(ui, imp.new_project, BLUE, "NEW PROJECT").clicked() {
+                        imp.new_project = true;
+                    }
+                    if chip_button(ui, !imp.new_project, ORANGE, "THIS PROJECT").clicked() {
+                        imp.new_project = false;
+                    }
+                    if imp.song.bpm.is_some() {
+                        ui.checkbox(&mut imp.set_tempo, "USE FILE TEMPO");
+                    }
+                });
+                ui.label(RichText::new("TRACKS ARE CUT INTO 4-BAR PATTERNS (REPEATS ARE SHARED) IN A NEW FOLDER.").color(DARK_GREY));
+                ui.horizontal(|ui| {
+                    if chip_button(ui, true, GREEN, "IMPORT").clicked() {
+                        do_import = Some(true);
+                    }
+                    if ui.button("CANCEL").clicked() {
+                        do_import = Some(false);
+                    }
+                });
+            });
+        }
+        match do_import {
+            Some(true) => {
+                let imp = self.midi_import.take().unwrap();
+                self.finish_midi_import(imp);
+            }
+            Some(false) => self.midi_import = None,
+            None => {}
+        }
         if self.show_help {
             egui::Window::new("HELP").collapsible(false).default_width(420.0).open(&mut self.show_help).show(ctx, |ui| {
                 for (k, v) in HELP {
@@ -1461,6 +1594,25 @@ mod screenshots {
     use super::*;
     use egui_kittest::Harness;
 
+    fn test_midi() -> Vec<u8> {
+        let q = 480;
+        let mut drums = vec![];
+        let mut lead = vec![];
+        for bar in 0..16u32 {
+            for s in 0..8u32 {
+                let t = bar * 4 * q + s * q / 2;
+                drums.push((t, q / 4, if s % 4 == 0 { 36 } else if s % 4 == 2 { 38 } else { 42 }, 100));
+            }
+            if bar >= 4 {
+                for s in 0..4u32 {
+                    lead.push((bar * 4 * q + s * q, q / 2, 72 + ((bar + s) % 5) as u8 * 2, 100));
+                }
+            }
+        }
+        let bass: Vec<_> = (0..32).map(|i| (i * 2 * q, q * 2, 36 + [0u8, 5, 7, 3][(i / 2 % 4) as usize], 100)).collect();
+        crate::midi_file::tests::write_smf(q as u16, 128.0, &[("DRUMS", 9, None, drums), ("FINGER BASS", 0, Some(33), bass), ("LEAD", 1, Some(80), lead)])
+    }
+
     fn shoot(name: &str, setup: impl FnOnce(&mut App)) {
         shoot_scaled(name, 1.0, setup)
     }
@@ -1552,6 +1704,20 @@ mod screenshots {
         });
         shoot("mixer", |a| a.view = View::Mix);
         shoot_scaled("hidpi_sound", 1.5, |a| a.view = View::Sound);
+        shoot("midi_dialog", |a| {
+            let song = midi_file::parse(&test_midi()).unwrap();
+            let choices = song.parts.iter().map(|_| midi_file::PartChoice { include: true, preset: String::new() }).collect();
+            let mut imp = MidiImport { name: "MY SONG".into(), song, choices, style: midi_file::Style::Mixed, new_project: true, set_tempo: true };
+            imp.guess_all();
+            a.midi_import = Some(imp);
+        });
+        shoot("midi_imported", |a| {
+            let song = midi_file::parse(&test_midi()).unwrap();
+            let choices = song.parts.iter().map(|_| midi_file::PartChoice { include: true, preset: String::new() }).collect();
+            let mut imp = MidiImport { name: "MY SONG".into(), song, choices, style: midi_file::Style::Mixed, new_project: true, set_tempo: true };
+            imp.guess_all();
+            a.finish_midi_import(imp);
+        });
         shoot("loop_scale", |a| {
             a.view = View::Song;
             a.project.loop_region = Some((4 * BAR, 8 * BAR));
