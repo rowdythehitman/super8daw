@@ -177,9 +177,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     ui.selectable_value(&mut sc.kind, k, k.label());
                 }
             });
+            super::mark(ui, "pr_scale", r.response.rect);
             r.response.on_hover_text("HIGHLIGHT THE NOTES OF A KEY IN THE PIANO ROLL");
-            if sc.kind != ScaleKind::Off && chip_button(ui, sc.lock, YELLOW, "LOCK").on_hover_text("SNAP NEW AND MOVED NOTES INTO THE SCALE").clicked() {
-                sc.lock = !sc.lock;
+            if sc.kind != ScaleKind::Off {
+                let lock = chip_button(ui, sc.lock, YELLOW, "LOCK").on_hover_text("SNAP NEW AND MOVED NOTES INTO THE SCALE");
+                super::mark(ui, "pr_scale", lock.rect);
+                if lock.clicked() {
+                    sc.lock = !sc.lock;
+                }
             }
             let brush = &mut app.pr.brush;
             let r = egui::ComboBox::from_id_salt("brush")
@@ -190,6 +195,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         ui.selectable_value(brush, b, b.label());
                     }
                 });
+            super::mark(ui, "pr_chord", r.response.rect);
             r.response.on_hover_text("CLICKING PLACES A WHOLE CHORD. TRIAD/7TH USE THE SCALE'S CHORDS");
         }
         ui.separator();

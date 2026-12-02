@@ -328,8 +328,9 @@ fn source_editor(ui: &mut egui::Ui, inst: &mut Instrument, sizes: &Sizes, ectx: 
             sample_grid(ui, sample, &SampleId::TONAL, BLUE);
             ui.label(RichText::new("DRUMS").color(LAVENDER));
             sample_grid(ui, sample, &SampleId::DRUMS, BLUE);
-            ui.label(RichText::new("MY SAMPLES").color(YELLOW));
-            ui.horizontal_wrapped(|ui| {
+            let my_label = ui.label(RichText::new("MY SAMPLES").color(YELLOW));
+            super::mark(ui, "snd_my_samples", my_label.rect);
+            let my = ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
                 for us in ectx.samples {
                     let id = SampleId::User(us.id);
@@ -360,6 +361,7 @@ fn source_editor(ui: &mut egui::Ui, inst: &mut Instrument, sizes: &Sizes, ectx: 
                     ectx.action = Some(SampleAction::Import(ectx.layer));
                 }
             });
+            super::mark(ui, "snd_my_samples", my.response.rect);
             let s = resolve_brr(*sample, ectx.samples);
             waveform(ui, &s.pcm, s.loop_start);
             let total: usize = ectx.samples.iter().map(|s| s.data.brr_bytes).sum();

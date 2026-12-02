@@ -38,6 +38,8 @@ enum Setup {
     Drums,
     /// sound view with a melodic channel selected
     SoundSynth,
+    /// sound view with an SNES sample channel selected (falls back to any synth)
+    SoundSnes,
 }
 
 struct Step {
@@ -156,9 +158,16 @@ const STEPS: &[Step] = &[
     },
     Step {
         title: "PATTERN TOOLS",
-        body: "SET THE PATTERN LENGTH, TOGGLE GHOSTS, QUANTIZE, OR CLEAR. PICK A SCALE TO HIGHLIGHT ITS NOTES (LOCK KEEPS YOU IN KEY). THE CHORD BRUSH PLACES A WHOLE CHORD PER CLICK.",
-        tip: "SCALE + 'TRIAD (IN SCALE)' = INSTANT CHORDS THAT FIT THE SONG.",
+        body: "SET THE PATTERN LENGTH, TOGGLE GHOST NOTES, QUANTIZE TO THE GRID, CLEAR THIS CHANNEL, OR SET THE VELOCITY FOR NEW NOTES.",
+        tip: "",
         targets: &["pr_toolbar"],
+        setup: Setup::PianoRoll,
+    },
+    Step {
+        title: "SCALES + CHORDS",
+        body: "PICK A KEY (E.G. A MINOR) AND THE PIANO ROLL SHADES THE NOTES THAT FIT. PURPLE ROWS ARE THE ROOT. LOCK SNAPS EVERY NOTE YOU DRAW OR MOVE INTO THE SCALE - NO WRONG NOTES.\nTHE CHORD BRUSH PLACES A WHOLE CHORD WITH ONE CLICK.",
+        tip: "SCALE + 'TRIAD (IN SCALE)' = INSTANT CHORDS THAT FIT THE SONG. PAIR THEM WITH AN ARP CHANNEL!",
+        targets: &["pr_scale", "pr_chord"],
         setup: Setup::PianoRoll,
     },
     Step {
@@ -198,10 +207,24 @@ const STEPS: &[Step] = &[
     },
     Step {
         title: "PRESETS + AUDITION",
-        body: "LOAD A PRESET AS A STARTING POINT, THEN TWEAK IT. SAVE AS PRESET ADDS YOUR SOUND TO 'MY SOUNDS' FOR EVERY PROJECT. PLAY THE KEYBOARD - OR YOUR COMPUTER KEYS: Z TO M AND Q TO P. - AND = CHANGE OCTAVE.",
+        body: "LOAD A PRESET AS A STARTING POINT, THEN TWEAK IT. PLAY THE KEYBOARD - OR YOUR COMPUTER KEYS: Z TO M AND Q TO P. - AND = CHANGE OCTAVE.",
         tip: "",
-        targets: &["snd_preset", "snd_save_preset", "snd_keyboard"],
+        targets: &["snd_preset", "snd_keyboard"],
         setup: Setup::SoundSynth,
+    },
+    Step {
+        title: "SAVE YOUR SOUNDS",
+        body: "MADE SOMETHING YOU LIKE? SAVE AS PRESET KEEPS IT (OR A WHOLE DRUM KIT) UNDER 'MY SOUNDS', READY IN EVERY PROJECT - IN LOAD PRESET AND + ADD CHANNEL.",
+        tip: "RIGHT CLICK A SAVED SOUND IN THE PRESET LIST TO DELETE IT.",
+        targets: &["snd_save_preset"],
+        setup: Setup::SoundSynth,
+    },
+    Step {
+        title: "YOUR OWN SAMPLES",
+        body: "SNES CHANNELS CAN PLAY YOUR OWN AUDIO. '+ IMPORT WAV' (OR DROPPING A WAV ON THE WINDOW) CONVERTS IT INTO A REAL SNES BRR SAMPLE - PICK THE ROOT NOTE, QUALITY (8 KHZ = EXTRA CRUNCHY) AND A LOOP POINT.",
+        tip: "SAMPLES ARE SAVED INSIDE YOUR PROJECT. THEY WORK ON DRUM PADS TOO - MAKE YOUR OWN KIT!",
+        targets: &["snd_my_samples"],
+        setup: Setup::SoundSnes,
     },
     Step {
         title: "MIXER",
@@ -230,6 +253,13 @@ const STEPS: &[Step] = &[
         tip: "CTRL+S SAVES. CTRL+E EXPORTS. CTRL+Z UNDOES ALMOST ANYTHING.",
         targets: &["file", "edit"],
         setup: Setup::None,
+    },
+    Step {
+        title: "IMPORTING",
+        body: "FILE > IMPORT MIDI FILE TURNS A .MID INTO CHANNELS AND 4-BAR PATTERNS (REPEATS SHARED, DRUMS MAPPED TO PADS), FILED IN THEIR OWN FOLDER.\nOR JUST DRAG FILES ONTO THE WINDOW: .MID = IMPORT, .WAV = NEW SAMPLE, .S8 = OPEN PROJECT.",
+        tip: "PICK NES, SNES OR MIXED STYLE IN THE IMPORT BOX - OR CHOOSE EACH TRACK'S SOUND.",
+        targets: &["file"],
+        setup: Setup::View(View::Song),
     },
     Step {
         title: "HELP",
@@ -291,6 +321,13 @@ fn apply_setup(app: &mut App, setup: Setup) {
             app.view = View::Pattern;
             app.dr.force_piano_roll = false;
             if let Some(id) = app.project.channels.iter().find(|c| c.is_drums()).map(|c| c.id) {
+                app.select_channel(id);
+            }
+        }
+        Setup::SoundSnes => {
+            app.view = View::Sound;
+            let snes = app.project.channels.iter().find(|c| matches!(&c.kind, crate::project::ChannelKind::Synth(i) if !i.source.is_nes())).map(|c| c.id);
+            if let Some(id) = snes.or_else(synth_with_notes) {
                 app.select_channel(id);
             }
         }
