@@ -28,7 +28,50 @@ pub struct State {
     clipboard: Vec<Note>,
     erasing: bool,
     pub ghosts: bool,
-    preview: Option<(u32, u8)>,
+    preview: Vec<(u32, u8)>,
+    pub brush: Brush,
+}
+
+/// What a click in the piano roll draws: one note or a whole chord.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Brush {
+    Single,
+    Triad,
+    Seventh,
+    Major,
+    Minor,
+    Power,
+    Octave,
+}
+
+impl Brush {
+    pub const ALL: [Brush; 7] = [Brush::Single, Brush::Triad, Brush::Seventh, Brush::Major, Brush::Minor, Brush::Power, Brush::Octave];
+    pub fn label(self) -> &'static str {
+        match self {
+            Brush::Single => "SINGLE NOTE",
+            Brush::Triad => "TRIAD (IN SCALE)",
+            Brush::Seventh => "7TH (IN SCALE)",
+            Brush::Major => "MAJOR",
+            Brush::Minor => "MINOR",
+            Brush::Power => "POWER (5TH)",
+            Brush::Octave => "OCTAVE",
+        }
+    }
+    /// Keys to place when clicking `root`. Triad/7th follow the scale when one is set.
+    pub fn keys(self, root: u8, scale: &ScaleSettings) -> Vec<u8> {
+        let fixed = |iv: &[i32]| iv.iter().map(|i| (root as i32 + i).clamp(0, 127) as u8).collect::<Vec<u8>>();
+        let in_scale = scale.kind != ScaleKind::Off;
+        match self {
+            Brush::Single => vec![root],
+            Brush::Triad if in_scale => vec![root, scale.degree_above(root, 2), scale.degree_above(root, 4)],
+            Brush::Seventh if in_scale => vec![root, scale.degree_above(root, 2), scale.degree_above(root, 4), scale.degree_above(root, 6)],
+            Brush::Triad | Brush::Major => fixed(&[0, 4, 7]),
+            Brush::Seventh => fixed(&[0, 4, 7, 10]),
+            Brush::Minor => fixed(&[0, 3, 7]),
+            Brush::Power => fixed(&[0, 7]),
+            Brush::Octave => fixed(&[0, 12]),
+        }
+    }
 }
 
 impl Default for State {
@@ -45,7 +88,8 @@ impl Default for State {
             clipboard: vec![],
             erasing: false,
             ghosts: true,
-            preview: None,
+            preview: vec![],
+            brush: Brush::Single,
         }
     }
 }
@@ -72,6 +116,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let snap = app.snap.ticks();
     let ch_color = pico(chan.color);
     let is_drums = chan.is_drums();
+    let scale = app.project.scale;
+    let scale_on = scale.kind != ScaleKind::Off && !is_drums;
     let playing = app.is_playing();
 
     // ------------------------------------------------------------ toolbar
@@ -108,6 +154,43 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         if is_drums && chip_button(ui, true, PINK, "STEP VIEW").on_hover_text("BACK TO THE DRUM STEP SEQUENCER").clicked() {
             app.dr.force_piano_roll = false;
+        }
+        if !is_drums {
+            ui.separator();
+            let sc = &mut app.project.scale;
+            let label = if sc.kind == ScaleKind::Off { "SCALE: OFF".to_string() } else { format!("{} {}", NOTE_NAMES[sc.root as usize % 12], sc.kind.label()) };
+            let r = egui::ComboBox::from_id_salt("scale").selected_text(label).width(120.0).show_ui(ui, |ui| {
+                ui.label(egui::RichText::new("ROOT").color(LAVENDER));
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
+                    for (i, n) in NOTE_NAMES.iter().enumerate() {
+                        if chip_button(ui, sc.root as usize == i, YELLOW, *n).clicked() {
+                            sc.root = i as u8;
+                            if sc.kind == ScaleKind::Off {
+                                sc.kind = ScaleKind::Major;
+                            }
+                        }
+                    }
+                });
+                ui.label(egui::RichText::new("SCALE").color(LAVENDER));
+                for k in ScaleKind::ALL {
+                    ui.selectable_value(&mut sc.kind, k, k.label());
+                }
+            });
+            r.response.on_hover_text("HIGHLIGHT THE NOTES OF A KEY IN THE PIANO ROLL");
+            if sc.kind != ScaleKind::Off && chip_button(ui, sc.lock, YELLOW, "LOCK").on_hover_text("SNAP NEW AND MOVED NOTES INTO THE SCALE").clicked() {
+                sc.lock = !sc.lock;
+            }
+            let brush = &mut app.pr.brush;
+            let r = egui::ComboBox::from_id_salt("brush")
+                .selected_text(if *brush == Brush::Single { "CHORD: OFF".to_string() } else { format!("CHORD: {}", brush.label()) })
+                .width(110.0)
+                .show_ui(ui, |ui| {
+                    for b in Brush::ALL {
+                        ui.selectable_value(brush, b, b.label());
+                    }
+                });
+            r.response.on_hover_text("CLICKING PLACES A WHOLE CHORD. TRIAD/7TH USE THE SCALE'S CHORDS");
         }
         ui.separator();
         ui.label(egui::RichText::new("VEL").color(LAVENDER));
@@ -166,7 +249,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     for k in k_lo..=k_hi {
         let y = y_of(k, st);
         let row = Rect::from_min_size(pos2(grid.left(), y), vec2(grid.width(), kh));
-        let c = if is_drums { if k % 2 == 0 { NIGHT } else { BLACK } } else if is_black(k) { BLACK } else { NIGHT };
+        let c = if is_drums {
+            if k % 2 == 0 { NIGHT } else { BLACK }
+        } else if scale_on {
+            if scale.is_root(k) { mix(NIGHT, DARK_PURPLE, 0.55) } else if scale.contains(k) { mix(NIGHT, DARK_BLUE, 0.6) } else { BLACK }
+        } else if is_black(k) {
+            BLACK
+        } else {
+            NIGHT
+        };
         painter.rect_filled(row.intersect(grid), 0.0, c);
         if k % 12 == 0 && !is_drums {
             painter.line_segment([pos2(grid.left(), y + kh), pos2(grid.right(), y + kh)], Stroke::new(1.0, DARK_BLUE));
@@ -215,12 +306,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             if let Some(n) = name {
                 painter.text(pos2(r.left() + 2.0, r.center().y), Align2::LEFT_CENTER, n, f.clone(), WHITE);
             }
-        } else if is_black(k) {
-            painter.rect_filled(r, 0.0, BLACK);
         } else {
-            painter.rect_filled(r, 0.0, LIGHT_GREY);
-            if k % 12 == 0 {
-                painter.text(pos2(r.right() - 2.0, r.center().y), Align2::RIGHT_CENTER, note_name(k), f.clone(), BLACK);
+            if is_black(k) {
+                painter.rect_filled(r, 0.0, BLACK);
+            } else {
+                painter.rect_filled(r, 0.0, LIGHT_GREY);
+                if k % 12 == 0 {
+                    painter.text(pos2(r.right() - 6.0, r.center().y), Align2::RIGHT_CENTER, note_name(k), f.clone(), BLACK);
+                }
+            }
+            if scale_on && scale.contains(k) {
+                let m = Rect::from_min_max(pos2(r.right() - 4.0, r.top() + 1.0), pos2(r.right(), r.bottom() - 1.0));
+                painter.rect_filled(m, 0.0, if scale.is_root(k) { PINK } else { GREEN });
             }
         }
     }
@@ -373,7 +470,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             st.last_vel = n.vel;
                         }
                         previews.push(Cmd::NoteOn { chan: chan_id, key: n.key, vel: n.vel });
-                        st.preview = Some((chan_id, n.key));
+                        st.preview.push((chan_id, n.key));
                     }
                 } else if mods.shift || mods.command {
                     st.drag = Some(Drag::Select { from: p });
@@ -381,23 +478,29 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     let start = snap_floor(t, snap);
                     if start < pat_len {
                         let len = if is_drums { snap.max(STEP).min(st.last_len) } else { st.last_len };
-                        let n = Note { start, len, key: k, vel: st.last_vel };
+                        let root = if is_drums { k } else { scale.snap(k) };
+                        let keys: Vec<u8> = if is_drums { vec![k] } else { st.brush.keys(root, &scale) };
                         let mut v = notes.clone();
-                        v.push(n);
-                        let idx = v.len() - 1;
-                        new_notes = Some(v);
+                        let mut origin = vec![];
                         st.selection.clear();
-                        st.selection.insert(idx);
-                        st.drag = Some(Drag::Move { origin: vec![(idx, n)], anchor: n, grab_dt: t as i64 - start as i64, last_key: k });
-                        previews.push(Cmd::NoteOn { chan: chan_id, key: k, vel: n.vel });
-                        st.preview = Some((chan_id, k));
+                        for &key in &keys {
+                            let n = Note { start, len, key, vel: st.last_vel };
+                            v.push(n);
+                            origin.push((v.len() - 1, n));
+                            st.selection.insert(v.len() - 1);
+                            previews.push(Cmd::NoteOn { chan: chan_id, key, vel: n.vel });
+                            st.preview.push((chan_id, key));
+                        }
+                        let anchor = origin[0].1;
+                        new_notes = Some(v);
+                        st.drag = Some(Drag::Move { origin, anchor, grab_dt: t as i64 - start as i64, last_key: root });
                     }
                 }
             } else if keys.contains(p) {
                 let k = k_of(p.y, st);
                 st.drag = Some(Drag::Keys(k));
                 previews.push(Cmd::NoteOn { chan: chan_id, key: k, vel: 110 });
-                st.preview = Some((chan_id, k));
+                st.preview.push((chan_id, k));
             } else if vel.contains(p) {
                 st.drag = Some(Drag::Velocity);
             } else if ruler.contains(p) && !app.song_mode {
@@ -443,14 +546,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     for (i, n) in &origin {
                         if let Some(x) = v.get_mut(*i) {
                             x.start = (n.start as i64 + dt) as u32;
-                            x.key = (n.key as i32 + dk) as u8;
+                            x.key = if is_drums { (n.key as i32 + dk) as u8 } else { scale.snap((n.key as i32 + dk) as u8) };
                         }
                     }
-                    let nk = (anchor.key as i32 + dk) as u8;
+                    let nk = if is_drums { (anchor.key as i32 + dk) as u8 } else { scale.snap((anchor.key as i32 + dk) as u8) };
                     if nk != last_key {
                         previews.push(Cmd::NoteOff { chan: chan_id, key: last_key });
                         previews.push(Cmd::NoteOn { chan: chan_id, key: nk, vel: anchor.vel });
-                        st.preview = Some((chan_id, nk));
+                        st.preview.retain(|&(_, k)| k != last_key);
+                        st.preview.push((chan_id, nk));
                         st.drag = Some(Drag::Move { origin, anchor, grab_dt, last_key: nk });
                     }
                     new_notes = Some(v);
@@ -502,7 +606,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     if nk != k && keys.contains(p) {
                         previews.push(Cmd::NoteOff { chan: chan_id, key: k });
                         previews.push(Cmd::NoteOn { chan: chan_id, key: nk, vel: 110 });
-                        st.preview = Some((chan_id, nk));
+                        st.preview.retain(|&(_, x)| x != k);
+                        st.preview.push((chan_id, nk));
                         st.drag = Some(Drag::Keys(nk));
                     }
                 }
@@ -525,7 +630,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             }
         }
         st.drag = None;
-        if let Some((c, k)) = st.preview.take() {
+        for (c, k) in st.preview.drain(..) {
             previews.push(Cmd::NoteOff { chan: c, key: k });
         }
     }
@@ -651,4 +756,22 @@ pub fn pattern_length_control(app: &mut App, ui: &mut egui::Ui) {
         beats = if beats >= 4 { beats + 4 } else { beats + 1 };
     }
     p.len = beats.max(1) * PPQ;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chord_brush_follows_scale() {
+        let mut s = ScaleSettings { root: 9, kind: ScaleKind::Minor, lock: true }; // A minor
+        // D in A minor -> D F A (minor), C -> C E G (major)
+        assert_eq!(Brush::Triad.keys(62, &s), vec![62, 65, 69]);
+        assert_eq!(Brush::Triad.keys(60, &s), vec![60, 64, 67]);
+        // lock snaps C# down to C
+        assert_eq!(s.snap(61), 60);
+        s.kind = ScaleKind::Off;
+        assert_eq!(Brush::Triad.keys(62, &s), vec![62, 66, 69]); // no scale: major
+        assert_eq!(s.snap(61), 61);
+    }
 }

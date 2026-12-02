@@ -17,6 +17,7 @@ use crate::engine::{Cmd, PlayMode};
 use crate::export::{self, Format};
 use crate::input::{midi, InputEvent, InputHub, InputSource, Target};
 use crate::presets;
+use crate::storage::{self, Settings, Storage, UserPreset};
 use crate::project::*;
 use eframe::egui::{self, Key, RichText};
 use std::path::PathBuf;
@@ -143,6 +144,13 @@ pub struct App {
     /// library folders the user has collapsed (view state, not saved)
     closed_folders: std::collections::HashSet<u32>,
     lib_filter: String,
+    storage: Storage,
+    pub settings: Settings,
+    pub user_presets: Vec<UserPreset>,
+    autosave_snapshot: Project,
+    autosave_timer: f64,
+    /// project found in the autosave file at startup (offer to recover it)
+    recover: Option<Project>,
     confirm_new: bool,
     confirm_quit: bool,
     allow_close: bool,
@@ -159,6 +167,16 @@ const KEYMAP: [(Key, i32); 29] = [
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        Self::with_storage(cc, Storage::real())
+    }
+
+    /// App that never reads or writes the user's data folder (for tests).
+    #[cfg(test)]
+    pub fn new_test(cc: &eframe::CreationContext<'_>) -> Self {
+        Self::with_storage(cc, Storage::disabled())
+    }
+
+    fn with_storage(cc: &eframe::CreationContext<'_>, storage: Storage) -> Self {
         install_fonts(&cc.egui_ctx);
         let sizes = sizes_for(cc.egui_ctx.pixels_per_point());
         apply_style(&cc.egui_ctx, &sizes);
@@ -170,7 +188,17 @@ impl App {
         };
         let sel_chan = project.channels.get(3).map(|c| c.id).unwrap_or(0);
         let sel_pattern = project.patterns.get(2).map(|p| p.id).unwrap_or(0);
+        let settings = storage.load_settings();
+        audio.send(Cmd::SetMetronome(settings.metronome));
+        let recover = storage.read_autosave();
+        let user_presets = storage.load_presets();
         Self {
+            autosave_snapshot: project.clone(),
+            autosave_timer: 0.0,
+            recover,
+            storage,
+            settings,
+            user_presets,
             saved: Some(project.clone()),
             project,
             audio,
@@ -360,6 +388,7 @@ impl App {
         match serde_json::to_string_pretty(&self.project).map_err(|e| e.to_string()).and_then(|s| std::fs::write(&path, s).map_err(|e| e.to_string())) {
             Ok(()) => {
                 self.set_status(format!("SAVED {}", path.display()));
+                self.remember_recent(&path);
                 self.path = Some(path);
                 self.saved = Some(self.project.clone());
             }
@@ -369,12 +398,28 @@ impl App {
 
     fn open(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("SUPER8 project", &["s8", "json"]).pick_file() else { return };
+        self.open_path(path);
+    }
+
+    fn remember_recent(&mut self, path: &std::path::Path) {
+        storage::push_recent(&mut self.settings.recent, path);
+        self.storage.save_settings(&self.settings);
+    }
+
+    fn open_path(&mut self, path: PathBuf) {
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str::<Project>(&s).map_err(|e| e.to_string())) {
             Ok(p) => {
                 self.load_project(p, Some(path.clone()));
+                self.remember_recent(&path);
                 self.set_status(format!("OPENED {}", path.display()));
             }
-            Err(e) => self.set_status(format!("OPEN FAILED: {e}")),
+            Err(e) => {
+                if !path.exists() {
+                    self.settings.recent.retain(|p| p != &path);
+                    self.storage.save_settings(&self.settings);
+                }
+                self.set_status(format!("OPEN FAILED: {e}"));
+            }
         }
     }
 
@@ -511,6 +556,18 @@ impl App {
                     ui.close();
                     self.open();
                 }
+                let recent = self.settings.recent.clone();
+                ui.add_enabled_ui(!recent.is_empty(), |ui| {
+                    ui.menu_button("OPEN RECENT", |ui| {
+                        for p in recent {
+                            let name = p.file_name().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_default();
+                            if ui.button(name).on_hover_text(p.display().to_string()).clicked() {
+                                ui.close();
+                                self.open_path(p);
+                            }
+                        }
+                    });
+                });
                 if ui.button("SAVE  CTRL+S").clicked() {
                     ui.close();
                     self.save(false);
@@ -567,6 +624,13 @@ impl App {
             mark(ui, "transport", stop.rect);
             if stop.clicked() {
                 self.stop();
+            }
+            let met = chip_button(ui, self.settings.metronome, LAVENDER, "MET").on_hover_text("METRONOME CLICK (NEVER EXPORTED)");
+            mark(ui, "metronome", met.rect);
+            if met.clicked() {
+                self.settings.metronome = !self.settings.metronome;
+                self.audio.send(Cmd::SetMetronome(self.settings.metronome));
+                self.storage.save_settings(&self.settings);
             }
             ui.add_space(4.0);
             let pat = chip_button(ui, !self.song_mode, ORANGE, "PAT").on_hover_text("PLAY CURRENT PATTERN (TAB)");
@@ -796,6 +860,17 @@ impl App {
                 }
             }
         });
+        if !self.user_presets.is_empty() {
+            ui.menu_button(RichText::new("MY SOUNDS").color(YELLOW), |ui| {
+                for p in &self.user_presets {
+                    let tag = if matches!(p.kind, ChannelKind::Drums(_)) { "\u{25CF} " } else { "" };
+                    if ui.button(format!("{tag}{}", p.name)).clicked() {
+                        add = Some((p.name.clone(), p.kind.clone()));
+                        ui.close();
+                    }
+                }
+            });
+        }
         if let Some((name, kind)) = add {
             let id = self.project.add_channel(&name, kind);
             self.select_channel(id);
@@ -1130,6 +1205,24 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
+        if self.recover.is_some() {
+            egui::Window::new("RECOVER").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.label("SUPER8 DIDN'T CLOSE CLEANLY LAST TIME.");
+                ui.label("RECOVER THE AUTOSAVED PROJECT?");
+                ui.horizontal(|ui| {
+                    if chip_button(ui, true, GREEN, "RECOVER").clicked() {
+                        let p = self.recover.take().unwrap();
+                        self.load_project(p, None);
+                        self.saved = None; // recovered work is unsaved
+                        self.set_status("RECOVERED AUTOSAVE - SAVE IT SOMEWHERE SAFE (CTRL+S)");
+                    }
+                    if ui.button("DISCARD").clicked() {
+                        self.recover = None;
+                        self.storage.clear_autosave();
+                    }
+                });
+            });
+        }
         if ctx.input(|i| i.viewport().close_requested()) && self.is_dirty() && !self.allow_close {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.confirm_quit = true;
@@ -1276,6 +1369,15 @@ const HELP: &[(&str, &str)] = &[
     ("F12", "PANIC: ALL NOTES OFF"),
 ];
 
+impl Drop for App {
+    fn drop(&mut self) {
+        // a clean exit: nothing to recover next time
+        if self.recover.is_none() {
+            self.storage.clear_autosave();
+        }
+    }
+}
+
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
@@ -1330,6 +1432,16 @@ impl eframe::App for App {
             }
             self.push_project_to_audio();
         }
+        // ---- autosave (once a minute, only when something changed)
+        self.autosave_timer += ctx.input(|i| i.stable_dt) as f64;
+        if self.autosave_timer > 60.0 {
+            self.autosave_timer = 0.0;
+            if self.project != self.autosave_snapshot && self.recover.is_none() {
+                if self.storage.write_autosave(&self.project).is_ok() {
+                    self.autosave_snapshot = self.project.clone();
+                }
+            }
+        }
         let busy = ctx.input(|i| i.pointer.any_down()) || ctx.egui_wants_keyboard_input();
         if !busy {
             self.undo_armed = false;
@@ -1359,7 +1471,7 @@ mod screenshots {
             .with_pixels_per_point(ppp)
             .with_accessibility_check(false)
             .wgpu()
-            .build_eframe(|cc| App::new(cc));
+            .build_eframe(|cc| App::new_test(cc));
         setup(h.state_mut());
         h.run_steps(4);
         let img = h.render().expect("render");
@@ -1376,7 +1488,7 @@ mod screenshots {
             .with_pixels_per_point(1.0)
             .with_accessibility_check(false)
             .wgpu()
-            .build_eframe(|cc| App::new(cc));
+            .build_eframe(|cc| App::new_test(cc));
         h.state_mut().vis.open = true;
         h.state_mut().toggle_play();
         let dir = std::path::Path::new("/tmp/s8shots");
@@ -1403,7 +1515,7 @@ mod screenshots {
             .with_pixels_per_point(1.0)
             .with_accessibility_check(false)
             .wgpu()
-            .build_eframe(|cc| App::new(cc));
+            .build_eframe(|cc| App::new_test(cc));
         h.state_mut().tut.start();
         let dir = std::path::Path::new("/tmp/s8shots/tutorial");
         std::fs::create_dir_all(dir).unwrap();
@@ -1440,6 +1552,16 @@ mod screenshots {
         });
         shoot("mixer", |a| a.view = View::Mix);
         shoot_scaled("hidpi_sound", 1.5, |a| a.view = View::Sound);
+        shoot("loop_scale", |a| {
+            a.view = View::Song;
+            a.project.loop_region = Some((4 * BAR, 8 * BAR));
+            a.project.loop_on = true;
+        });
+        shoot("scale_roll", |a| {
+            a.view = View::Pattern;
+            a.project.scale = ScaleSettings { root: 9, kind: ScaleKind::Minor, lock: true };
+            a.pr.brush = piano_roll::Brush::Triad;
+        });
         shoot("folders", |a| {
             a.view = View::Song;
             let f1 = a.project.new_folder();
@@ -1468,7 +1590,7 @@ mod interaction_tests {
             .with_size(egui::vec2(1360.0, 820.0))
             .with_pixels_per_point(1.0)
             .with_accessibility_check(false)
-            .build_eframe(|cc| App::new(cc));
+            .build_eframe(|cc| App::new_test(cc));
         setup(h.state_mut());
         h.run_steps(3);
         h
@@ -1503,6 +1625,19 @@ mod interaction_tests {
         h.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
         h.run_steps(2);
         assert_eq!(lead_notes(h.state()), before, "undo again removes the added note");
+    }
+
+    #[test]
+    #[ignore]
+    fn chord_brush_places_a_chord() {
+        let mut h = harness(|a| {
+            a.view = View::Pattern;
+            a.pr.brush = piano_roll::Brush::Triad;
+            a.project.scale = ScaleSettings { root: 9, kind: ScaleKind::Minor, lock: true };
+        });
+        let before = lead_notes(h.state());
+        click(&mut h, egui::pos2(700.0, 600.0), PointerButton::Primary);
+        assert_eq!(lead_notes(h.state()), before + 3, "a triad is three notes");
     }
 
     #[test]

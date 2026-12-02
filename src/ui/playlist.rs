@@ -22,11 +22,13 @@ pub struct State {
     lane_h: f32,
     drag: Option<ClipDrag>,
     erasing: bool,
+    /// ruler press: (anchor tick, press x) — a click seeks, a drag draws the loop region
+    ruler_drag: Option<(u32, f32)>,
 }
 
 impl Default for State {
     fn default() -> Self {
-        Self { scroll_x: 0.0, scroll_y: 0.0, zoom: 48.0 / BAR as f32, lane_h: 36.0, drag: None, erasing: false }
+        Self { scroll_x: 0.0, scroll_y: 0.0, zoom: 48.0 / BAR as f32, lane_h: 36.0, drag: None, erasing: false, ruler_drag: None }
     }
 }
 
@@ -57,6 +59,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         if ui.button("+").on_hover_text("ZOOM IN").clicked() {
             app.pl.zoom = (app.pl.zoom * 1.25).min(400.0 / BAR as f32);
         }
+        ui.separator();
+        let has_loop = app.project.loop_region.is_some();
+        let lr = chip_button(ui, app.project.loop_on && has_loop, YELLOW, "LOOP")
+            .on_hover_text("DRAG ACROSS THE RULER TO SET A LOOP REGION. CLICK HERE TO TURN IT ON/OFF");
+        if lr.clicked() {
+            if has_loop {
+                app.project.loop_on = !app.project.loop_on;
+            } else {
+                app.set_status("DRAG ACROSS THE PLAYLIST RULER TO MAKE A LOOP REGION");
+            }
+        }
+        super::mark(ui, "pl_loop", lr.rect);
+        if has_loop && ui.button("CLEAR").on_hover_text("REMOVE THE LOOP REGION").clicked() {
+            app.project.loop_region = None;
+            app.project.loop_on = false;
+        }
+        ui.separator();
         ui.label(egui::RichText::new("RIGHT CLICK = DELETE  CTRL+DRAG = COPY  DOUBLE CLICK = EDIT").color(LAVENDER));
     });
 
@@ -132,6 +151,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             painter.text(pos2(x + 3.0, ruler.center().y), Align2::LEFT_CENTER, format!("{}", bar + 1), f.clone(), PEACH);
         }
         b += BAR;
+    }
+    if let Some((a, b)) = app.project.loop_region {
+        let (xa, xb) = (x_of(a as f64, st), x_of(b as f64, st));
+        let on = app.project.loop_on;
+        let band = Rect::from_min_max(pos2(xa.max(ruler.left()), ruler.top()), pos2(xb.min(ruler.right()), ruler.bottom()));
+        if band.width() > 0.0 {
+            painter.rect_filled(band, 0.0, if on { egui::Color32::from_rgba_unmultiplied(255, 236, 39, 90) } else { egui::Color32::from_rgba_unmultiplied(131, 118, 156, 70) });
+            let col = if on { YELLOW } else { LAVENDER };
+            painter.line_segment([pos2(xa, ruler.top()), pos2(xa, area.bottom())], Stroke::new(1.0, dim(col, if on { 0.8 } else { 0.4 })));
+            painter.line_segment([pos2(xb, ruler.top()), pos2(xb, area.bottom())], Stroke::new(1.0, dim(col, if on { 0.8 } else { 0.4 })));
+            if on {
+                painter.rect_filled(Rect::from_min_max(pos2(xa.max(area.left()), area.top()), pos2(xb.min(area.right()), area.bottom())), 0.0, egui::Color32::from_rgba_unmultiplied(255, 236, 39, 10));
+            }
+        }
     }
     let song_end = app.project.song_len();
     let ex = x_of(song_end as f64, st);
@@ -267,17 +300,39 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     st.drag = Some(ClipDrag { idx, grab_dt: t as i64 - start as i64, grab_lane: 0, orig: c, resize: false });
                 }
             } else if ruler.contains(p) {
-                let t = ((t_of(p.x, st).max(0.0) as u32) / PPQ * PPQ) as f64;
-                app.play_from = t;
-                if !app.song_mode {
-                    app.song_mode = true;
-                    cmds.push(Cmd::SetMode(crate::engine::PlayMode::Song));
-                }
-                cmds.push(Cmd::Seek(t));
+                let t = (t_of(p.x, st).max(0.0) as u32) / PPQ * PPQ;
+                st.ruler_drag = Some((t, p.x));
             }
         }
         if pressed2 && area.contains(p) {
             st.erasing = true;
+        }
+        if pressed2 && ruler.contains(p) && app.project.loop_region.is_some() {
+            app.project.loop_on = !app.project.loop_on;
+        }
+    }
+    if let Some((anchor, x0)) = st.ruler_drag {
+        let px = hover.map(|p| p.x).unwrap_or(x0);
+        let dragged = (px - x0).abs() > 4.0;
+        if down1 {
+            if dragged {
+                let t = ((t_of(px, st).max(0.0) / PPQ as f64).round() as u32) * PPQ;
+                let (a, b) = (anchor.min(t), anchor.max(t));
+                if b > a {
+                    app.project.loop_region = Some((a, b));
+                    app.project.loop_on = true;
+                }
+            }
+        } else {
+            if !dragged {
+                app.play_from = anchor as f64;
+                if !app.song_mode {
+                    app.song_mode = true;
+                    cmds.push(Cmd::SetMode(crate::engine::PlayMode::Song));
+                }
+                cmds.push(Cmd::Seek(anchor as f64));
+            }
+            st.ruler_drag = None;
         }
     }
     if st.erasing {

@@ -406,6 +406,109 @@ pub struct Project {
     pub master: f32,
     pub nes_filter: NesFilter,
     pub next_id: u32,
+    /// playlist loop region (start, end) in ticks
+    #[serde(default)]
+    pub loop_region: Option<(u32, u32)>,
+    #[serde(default)]
+    pub loop_on: bool,
+    /// piano roll scale helper
+    #[serde(default)]
+    pub scale: ScaleSettings,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ScaleKind {
+    #[default]
+    Off,
+    Major,
+    Minor,
+    MajorPentatonic,
+    MinorPentatonic,
+    Blues,
+    Dorian,
+    HarmonicMinor,
+}
+
+impl ScaleKind {
+    pub const ALL: [ScaleKind; 8] = [
+        ScaleKind::Off,
+        ScaleKind::Major,
+        ScaleKind::Minor,
+        ScaleKind::MajorPentatonic,
+        ScaleKind::MinorPentatonic,
+        ScaleKind::Blues,
+        ScaleKind::Dorian,
+        ScaleKind::HarmonicMinor,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            ScaleKind::Off => "NO SCALE",
+            ScaleKind::Major => "MAJOR",
+            ScaleKind::Minor => "MINOR",
+            ScaleKind::MajorPentatonic => "MAJ PENTA",
+            ScaleKind::MinorPentatonic => "MIN PENTA",
+            ScaleKind::Blues => "BLUES",
+            ScaleKind::Dorian => "DORIAN",
+            ScaleKind::HarmonicMinor => "HARM MINOR",
+        }
+    }
+    pub fn intervals(self) -> &'static [u8] {
+        match self {
+            ScaleKind::Off => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            ScaleKind::Major => &[0, 2, 4, 5, 7, 9, 11],
+            ScaleKind::Minor => &[0, 2, 3, 5, 7, 8, 10],
+            ScaleKind::MajorPentatonic => &[0, 2, 4, 7, 9],
+            ScaleKind::MinorPentatonic => &[0, 3, 5, 7, 10],
+            ScaleKind::Blues => &[0, 3, 5, 6, 7, 10],
+            ScaleKind::Dorian => &[0, 2, 3, 5, 7, 9, 10],
+            ScaleKind::HarmonicMinor => &[0, 2, 3, 5, 7, 8, 11],
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct ScaleSettings {
+    /// 0 = C .. 11 = B
+    pub root: u8,
+    pub kind: ScaleKind,
+    /// snap new / moved notes into the scale
+    pub lock: bool,
+}
+
+impl ScaleSettings {
+    pub fn contains(&self, key: u8) -> bool {
+        let rel = (key as i32 - self.root as i32).rem_euclid(12) as u8;
+        self.kind.intervals().contains(&rel)
+    }
+    pub fn is_root(&self, key: u8) -> bool {
+        self.kind != ScaleKind::Off && (key as i32 - self.root as i32).rem_euclid(12) == 0
+    }
+    /// Nearest key in the scale (prefers rounding down on ties).
+    pub fn snap(&self, key: u8) -> u8 {
+        if self.kind == ScaleKind::Off || !self.lock {
+            return key;
+        }
+        for d in 0..12i32 {
+            for k in [key as i32 - d, key as i32 + d] {
+                if (0..=127).contains(&k) && self.contains(k as u8) {
+                    return k as u8;
+                }
+            }
+        }
+        key
+    }
+    /// Keys of the scale degree `steps` above `key` (diatonic), e.g. steps=2 is a third.
+    pub fn degree_above(&self, key: u8, steps: usize) -> u8 {
+        let mut k = key as i32;
+        let mut n = 0;
+        while n < steps && k < 127 {
+            k += 1;
+            if self.contains(k as u8) {
+                n += 1;
+            }
+        }
+        k.clamp(0, 127) as u8
+    }
 }
 
 impl Project {
@@ -486,6 +589,9 @@ impl Project {
             master: 0.6,
             nes_filter: NesFilter::Warm,
             next_id: 0,
+            loop_region: None,
+            loop_on: false,
+            scale: ScaleSettings::default(),
         }
     }
 }

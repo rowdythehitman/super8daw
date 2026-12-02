@@ -58,9 +58,9 @@ const STEPS: &[Step] = &[
     },
     Step {
         title: "PLAY + STOP",
-        body: "PLAY STARTS FROM THE PLAY MARKER. STOP JUMPS BACK TO IT.",
+        body: "PLAY STARTS FROM THE PLAY MARKER. STOP JUMPS BACK TO IT. MET TURNS ON A METRONOME CLICK (IT'S NEVER EXPORTED).",
         tip: "PRESS SPACE ANYWHERE TO PLAY / STOP.",
-        targets: &["transport"],
+        targets: &["transport", "metronome"],
         setup: Setup::None,
     },
     Step {
@@ -127,10 +127,10 @@ const STEPS: &[Step] = &[
         setup: Setup::View(View::Song),
     },
     Step {
-        title: "THE RULER",
-        body: "CLICK THE RULER TO SET WHERE PLAYBACK STARTS. THE RED LINE MARKS THE END OF THE SONG.",
-        tip: "",
-        targets: &["pl_ruler"],
+        title: "THE RULER + LOOPS",
+        body: "CLICK THE RULER TO SET WHERE PLAYBACK STARTS. DRAG ACROSS IT TO LOOP A SECTION WHILE YOU WORK ON IT. THE LOOP BUTTON (OR A RIGHT CLICK ON THE RULER) TURNS IT ON AND OFF.",
+        tip: "EXPORTS ALWAYS INCLUDE THE WHOLE SONG, LOOP OR NOT.",
+        targets: &["pl_ruler", "pl_loop"],
         setup: Setup::View(View::Song),
     },
     Step {
@@ -149,8 +149,8 @@ const STEPS: &[Step] = &[
     },
     Step {
         title: "PATTERN TOOLS",
-        body: "SET THE PATTERN LENGTH, TOGGLE GHOST NOTES, QUANTIZE TO THE GRID, CLEAR THIS CHANNEL, OR SET THE VELOCITY FOR NEW NOTES.",
-        tip: "",
+        body: "SET THE PATTERN LENGTH, TOGGLE GHOSTS, QUANTIZE, OR CLEAR. PICK A SCALE TO HIGHLIGHT ITS NOTES (LOCK KEEPS YOU IN KEY). THE CHORD BRUSH PLACES A WHOLE CHORD PER CLICK.",
+        tip: "SCALE + 'TRIAD (IN SCALE)' = INSTANT CHORDS THAT FIT THE SONG.",
         targets: &["pr_toolbar"],
         setup: Setup::PianoRoll,
     },
@@ -191,9 +191,9 @@ const STEPS: &[Step] = &[
     },
     Step {
         title: "PRESETS + AUDITION",
-        body: "LOAD A PRESET AS A STARTING POINT, THEN TWEAK IT. PLAY THE KEYBOARD - OR YOUR COMPUTER KEYS: Z TO M AND Q TO P. - AND = CHANGE OCTAVE.",
+        body: "LOAD A PRESET AS A STARTING POINT, THEN TWEAK IT. SAVE AS PRESET ADDS YOUR SOUND TO 'MY SOUNDS' FOR EVERY PROJECT. PLAY THE KEYBOARD - OR YOUR COMPUTER KEYS: Z TO M AND Q TO P. - AND = CHANGE OCTAVE.",
         tip: "",
-        targets: &["snd_preset", "snd_keyboard"],
+        targets: &["snd_preset", "snd_save_preset", "snd_keyboard"],
         setup: Setup::SoundSynth,
     },
     Step {
@@ -219,7 +219,7 @@ const STEPS: &[Step] = &[
     },
     Step {
         title: "FILE + EDIT",
-        body: "FILE: NEW, OPEN, SAVE (.S8 PROJECTS), EXPORT WAV / MP3 / OGG, THE DEMO SONG AND THIS TOUR.\nEDIT: UNDO / REDO AND 'ALL NOTES OFF'.",
+        body: "FILE: NEW, OPEN, RECENT FILES, SAVE (.S8 PROJECTS), EXPORT WAV / MP3 / OGG, THE DEMO SONG AND THIS TOUR. YOUR WORK IS AUTOSAVED EVERY MINUTE IN CASE OF A CRASH.\nEDIT: UNDO / REDO AND 'ALL NOTES OFF'.",
         tip: "CTRL+S SAVES. CTRL+E EXPORTS. CTRL+Z UNDOES ALMOST ANYTHING.",
         targets: &["file", "edit"],
         setup: Setup::None,

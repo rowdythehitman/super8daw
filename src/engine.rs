@@ -53,6 +53,7 @@ pub enum Cmd {
     NoteOn { chan: u32, key: u8, vel: u8 },
     NoteOff { chan: u32, key: u8 },
     Panic,
+    SetMetronome(bool),
 }
 
 /// Values the audio thread publishes for the UI.
@@ -414,7 +415,17 @@ pub struct Engine {
     playing: bool,
     mode: PlayMode,
     pos: f64,
+    /// end of the playable range (pattern length / song end / loop end)
     loop_len: f64,
+    /// where playback wraps back to (loop region start, else 0)
+    loop_start: f64,
+    /// export ignores the playlist loop region
+    pub ignore_loop_region: bool,
+    metronome: bool,
+    click_env: f32,
+    click_phase: f32,
+    click_freq: f32,
+    last_beat: i64,
     events: Vec<Ev>,
     ev_idx: usize,
     frame_timer: f64,
@@ -441,6 +452,13 @@ impl Engine {
             mode: PlayMode::Song,
             pos: 0.0,
             loop_len: BAR as f64,
+            loop_start: 0.0,
+            ignore_loop_region: false,
+            metronome: false,
+            click_env: 0.0,
+            click_phase: 0.0,
+            click_freq: 1000.0,
+            last_beat: -1,
             events: Vec::new(),
             ev_idx: 0,
             frame_timer: 0.0,
@@ -493,6 +511,7 @@ impl Engine {
                     self.note_off_preview(ci, key);
                 }
             }
+            Cmd::SetMetronome(on) => self.metronome = on,
             Cmd::Panic => {
                 for c in &mut self.chans {
                     c.held.clear();
@@ -569,6 +588,13 @@ impl Engine {
                 self.loop_len = p.song_len() as f64;
             }
         }
+        self.loop_start = 0.0;
+        if let (PlayMode::Song, Some((a, b)), true, false) = (self.mode, p.loop_region, p.loop_on, self.ignore_loop_region) {
+            if b > a + STEP / 2 {
+                self.loop_start = a as f64;
+                self.loop_len = b as f64;
+            }
+        }
         evs.sort_by(|a, b| a.tick.partial_cmp(&b.tick).unwrap());
         self.events = evs;
         self.ev_idx = self.events.partition_point(|e| e.tick < self.pos);
@@ -576,6 +602,7 @@ impl Engine {
 
     fn seek(&mut self, t: f64) {
         self.pos = t.clamp(0.0, self.loop_len.max(1.0) - 1e-6);
+        self.last_beat = (self.pos / PPQ as f64).floor() as i64 - 1;
         self.ev_idx = self.events.partition_point(|e| e.tick < self.pos);
     }
 
@@ -746,9 +773,10 @@ impl Engine {
                         self.reached_end = true;
                         self.release_seq(false);
                     } else {
-                        self.pos -= self.loop_len;
+                        self.pos = self.loop_start + (self.pos - self.loop_len).min(1.0);
                         self.release_seq(false);
-                        self.ev_idx = 0;
+                        let pos = self.pos;
+                        self.ev_idx = self.events.partition_point(|e| e.tick < pos);
                     }
                 }
             }
@@ -924,8 +952,26 @@ impl Engine {
 
             let (el, er) = self.echo.run(send_l, send_r, echo_cfg.delay, echo_cfg.feedback, &echo_cfg.fir);
             let m = project.master;
-            let l = soft_clip((mix_l + el * echo_cfg.volume) * m);
-            let r = soft_clip((mix_r + er * echo_cfg.volume) * m);
+            let mut l = soft_clip((mix_l + el * echo_cfg.volume) * m);
+            let mut r = soft_clip((mix_r + er * echo_cfg.volume) * m);
+            // ---- metronome (monitoring only: never part of exports)
+            if self.playing && self.metronome {
+                let beat = (self.pos / PPQ as f64).floor() as i64;
+                if beat != self.last_beat {
+                    self.last_beat = beat;
+                    self.click_env = 1.0;
+                    self.click_phase = 0.0;
+                    self.click_freq = if (beat as u32 * PPQ) % BAR == 0 { 1760.0 } else { 1175.0 };
+                }
+            }
+            if self.click_env > 1e-3 {
+                self.click_phase += self.click_freq / self.sr as f32;
+                let sq = if self.click_phase.fract() < 0.5 { 1.0 } else { -1.0 };
+                let c = sq * self.click_env * 0.18;
+                self.click_env *= (-1.0 / (0.012 * self.sr as f32)).exp();
+                l = (l + c).clamp(-1.0, 1.0);
+                r = (r + c).clamp(-1.0, 1.0);
+            }
             mpeak.0 = mpeak.0.max(l.abs());
             mpeak.1 = mpeak.1.max(r.abs());
             frame[0] = l;
@@ -1004,6 +1050,7 @@ pub fn render_offline(project: Arc<Project>, sr: f64, mode: PlayMode, loops: u32
     let shared = Arc::new(Shared::new());
     let mut e = Engine::new(project.clone(), sr, shared);
     e.one_shot = false;
+    e.ignore_loop_region = true;
     e.handle(Cmd::Play { mode, from: 0.0 });
     let tps = rate_ticks_per_sample(project.bpm, sr);
     let len_ticks = e.loop_len * loops.max(1) as f64;
@@ -1089,6 +1136,26 @@ mod tests {
         let sine = presets::preset("SINE PAD");
         let f = measure_freq(sine, 69);
         assert!((f - 440.0).abs() < 3.0, "snes sine A4 = {f}");
+    }
+
+    #[test]
+    fn loop_region_wraps() {
+        let mut p = presets::demo_project();
+        p.loop_region = Some((4 * BAR, 5 * BAR));
+        p.loop_on = true;
+        let shared = Arc::new(Shared::new());
+        let mut e = Engine::new(Arc::new(p), 48000.0, shared.clone());
+        e.handle(Cmd::Play { mode: PlayMode::Song, from: 4.5 * BAR as f64 });
+        let mut buf = vec![0.0; 1024 * 2];
+        let mut min_seen = f64::MAX;
+        // ~3 seconds: more than one bar at 140 bpm
+        for _ in 0..140 {
+            e.render(&mut buf);
+            let pos = shared.pos();
+            assert!(pos < 5.0 * BAR as f64, "pos {pos} escaped the loop");
+            min_seen = min_seen.min(pos);
+        }
+        assert!(min_seen < 4.2 * BAR as f64, "never wrapped back to the loop start");
     }
 
     #[test]

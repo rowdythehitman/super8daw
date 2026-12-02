@@ -7,12 +7,20 @@ use crate::chip::snes;
 use crate::engine::Cmd;
 use crate::presets;
 use crate::project::*;
+use crate::storage::UserPreset;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, PointerButton, Rect, RichText, Sense, Stroke};
 
 #[derive(Default)]
 pub struct State {
     pub sel_pad: usize,
     kb_held: Option<u8>,
+    /// name being typed for "save as preset"
+    saving: Option<String>,
+}
+
+enum PresetAction {
+    Save(String),
+    Delete(String),
 }
 
 fn card<R>(ui: &mut egui::Ui, title: &str, color: Color32, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
@@ -45,9 +53,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     let mut cmds: Vec<Cmd> = vec![];
+    let mut preset_action: Option<PresetAction> = None;
     egui::ScrollArea::vertical().id_salt("sound").show(ui, |ui| {
         let sizes = app.sizes;
         let sel_pad = &mut app.snd.sel_pad;
+        let saving = &mut app.snd.saving;
+        let user = &app.user_presets;
         let ch = app.project.channel_mut(chan_id).unwrap();
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(10.0, ui.spacing().interact_size.y), Sense::hover());
@@ -60,18 +71,64 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             match &mut ch.kind {
                 ChannelKind::Synth(inst) => {
                     ui.label(RichText::new("LOAD PRESET").color(LAVENDER));
-                    preset_menu(ui, inst);
+                    preset_menu(ui, inst, user, &mut preset_action);
                 }
                 ChannelKind::Drums(kit) => {
                     ui.label(RichText::new("LOAD KIT").color(LAVENDER));
-                    egui::ComboBox::from_id_salt("kitpreset").selected_text("CHOOSE...").width(140.0).show_ui(ui, |ui| {
+                    let r = egui::ComboBox::from_id_salt("kitpreset").selected_text("CHOOSE...").width(140.0).show_ui(ui, |ui| {
                         for (name, k) in presets::kit_presets() {
                             if ui.selectable_label(false, name).clicked() {
                                 *kit = k;
                                 *sel_pad = 0;
                             }
                         }
+                        let mine: Vec<&UserPreset> = user.iter().filter(|p| matches!(p.kind, ChannelKind::Drums(_))).collect();
+                        if !mine.is_empty() {
+                            ui.label(RichText::new("MY KITS").color(YELLOW));
+                            for p in mine {
+                                let r = ui.selectable_label(false, format!("  {}", p.name));
+                                if r.clicked() {
+                                    if let ChannelKind::Drums(k) = &p.kind {
+                                        *kit = k.clone();
+                                        *sel_pad = 0;
+                                    }
+                                }
+                                r.context_menu(|ui| {
+                                    if ui.button(RichText::new("DELETE PRESET").color(RED)).clicked() {
+                                        preset_action = Some(PresetAction::Delete(p.name.clone()));
+                                        ui.close();
+                                    }
+                                });
+                            }
+                        }
                     });
+                    super::mark(ui, "snd_preset", r.response.rect);
+                }
+            }
+            ui.separator();
+            match saving {
+                None => {
+                    let r = ui.button(RichText::new("SAVE AS PRESET").color(YELLOW)).on_hover_text("ADD THIS SOUND TO 'MY SOUNDS' SO YOU CAN USE IT IN ANY PROJECT");
+                    super::mark(ui, "snd_save_preset", r.rect);
+                    if r.clicked() {
+                        *saving = Some(ch.name.clone());
+                    }
+                }
+                Some(name) => {
+                    ui.label(RichText::new("NAME").color(LAVENDER));
+                    let r = ui.add(egui::TextEdit::singleline(name).desired_width(140.0));
+                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if chip_button(ui, true, GREEN, "SAVE").clicked() || enter {
+                        let n = name.trim().to_uppercase();
+                        if !n.is_empty() {
+                            preset_action = Some(PresetAction::Save(n));
+                        }
+                        *saving = None;
+                    } else if ui.button("CANCEL").clicked() {
+                        *saving = None;
+                    } else {
+                        r.request_focus();
+                    }
                 }
             }
         });
@@ -91,12 +148,32 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             keyboard(ui, app.kb_octave, chan_id, &mut app.snd.kb_held, &mut cmds);
         }
     });
+    match preset_action {
+        Some(PresetAction::Save(name)) => {
+            if let Some(ch) = app.project.channel(chan_id) {
+                let p = UserPreset { name: name.clone(), kind: ch.kind.clone() };
+                match app.storage.save_preset(&p) {
+                    Ok(_) => {
+                        app.user_presets = app.storage.load_presets();
+                        app.set_status(format!("SAVED PRESET '{name}' - FIND IT UNDER 'MY SOUNDS'"));
+                    }
+                    Err(e) => app.set_status(format!("COULD NOT SAVE PRESET: {e}")),
+                }
+            }
+        }
+        Some(PresetAction::Delete(name)) => {
+            app.storage.delete_preset(&name);
+            app.user_presets = app.storage.load_presets();
+            app.set_status(format!("DELETED PRESET '{name}'"));
+        }
+        None => {}
+    }
     for c in cmds {
         app.audio.send(c);
     }
 }
 
-fn preset_menu(ui: &mut egui::Ui, inst: &mut Instrument) {
+fn preset_menu(ui: &mut egui::Ui, inst: &mut Instrument, user: &[UserPreset], action: &mut Option<PresetAction>) {
     let r = egui::ComboBox::from_id_salt("preset").selected_text("CHOOSE...").width(150.0).height(500.0).show_ui(ui, |ui| {
         let mut cat = "";
         for p in presets::synth_presets() {
@@ -106,6 +183,24 @@ fn preset_menu(ui: &mut egui::Ui, inst: &mut Instrument) {
             }
             if ui.selectable_label(false, format!("  {}", p.name)).clicked() {
                 *inst = p.inst;
+            }
+        }
+        let mine: Vec<&UserPreset> = user.iter().filter(|p| matches!(p.kind, ChannelKind::Synth(_))).collect();
+        if !mine.is_empty() {
+            ui.label(RichText::new("MY SOUNDS").color(YELLOW));
+            for p in mine {
+                let r = ui.selectable_label(false, format!("  {}", p.name)).on_hover_text("RIGHT CLICK TO DELETE");
+                if r.clicked() {
+                    if let ChannelKind::Synth(i) = &p.kind {
+                        *inst = i.clone();
+                    }
+                }
+                r.context_menu(|ui| {
+                    if ui.button(RichText::new("DELETE PRESET").color(RED)).clicked() {
+                        *action = Some(PresetAction::Delete(p.name.clone()));
+                        ui.close();
+                    }
+                });
             }
         }
     });

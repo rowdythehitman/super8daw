@@ -8,6 +8,7 @@ mod export;
 mod input;
 mod presets;
 mod project;
+mod storage;
 mod ui;
 
 fn main() -> eframe::Result {
