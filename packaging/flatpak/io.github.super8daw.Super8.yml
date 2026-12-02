@@ -1,0 +1,51 @@
+# Flatpak manifest for SUPER8.
+# Build + bundle with:  ./packaging/flatpak/build.sh
+app-id: io.github.super8daw.Super8
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: super8daw
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # audio output (ALSA in the runtime is routed to PipeWire/PulseAudio)
+  - --socket=pulseaudio
+  # GPU (dri) + MIDI keyboards: the ALSA sequencer (/dev/snd/seq) needs device=all
+  - --device=all
+  # open/save projects, import WAV + MIDI, recent files
+  - --filesystem=home
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/super8daw/cargo
+  # Local builds download crates from crates.io during the build.
+  # (Flathub requires offline builds: see packaging/flatpak/README.md.)
+  build-args:
+    - --share=network
+
+modules:
+  - name: super8daw
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --locked
+      - install -Dm755 target/release/super8daw /app/bin/super8daw
+      - install -Dm644 packaging/flatpak/io.github.super8daw.Super8.desktop /app/share/applications/io.github.super8daw.Super8.desktop
+      - install -Dm644 packaging/flatpak/io.github.super8daw.Super8.metainfo.xml /app/share/metainfo/io.github.super8daw.Super8.metainfo.xml
+      - install -Dm644 packaging/flatpak/io.github.super8daw.Super8.mime.xml /app/share/mime/packages/io.github.super8daw.Super8.xml
+      - for s in 32 64 128 256 512; do install -Dm644 assets/icon_$s.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.super8daw.Super8.png; done
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - .git
+          - dist
+          - demo_projects/previews
+          - packaging/flatpak/.flatpak-builder
+          - packaging/flatpak/build-dir
+          - packaging/flatpak/repo

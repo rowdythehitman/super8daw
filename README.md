@@ -8,6 +8,14 @@ consoles, not for producing hardware ROMs.
 cargo run --release
 ```
 
+### Install as a Flatpak
+```
+./packaging/flatpak/build.sh                               # builds dist/super8-<version>-x86_64.flatpak
+flatpak install --user dist/super8-1.0.0-x86_64.flatpak
+```
+Then launch **SUPER8** from your app menu (or `flatpak run io.github.super8daw.Super8`).
+`.s8` projects open in SUPER8 when double-clicked. See `packaging/flatpak/README.md` for details.
+
 ## Sound engine (chip emulation)
 * **NES 2A03 APU**: two pulse duties (12.5/25/50/75%), triangle, 15-bit LFSR noise
   (hiss + metallic mode) and 1-bit delta DPCM. They're clocked in real CPU cycles,

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SUPER8
+GenericName=Chiptune DAW
+Comment=Make NES and SNES style music
+Exec=super8daw %f
+Icon=io.github.super8daw.Super8
+Terminal=false
+Categories=AudioVideo;Audio;Music;Midi;
+Keywords=chiptune;nes;snes;8bit;16bit;daw;music;tracker;piano roll;
+MimeType=application/x-super8-project;
+StartupWMClass=io.github.super8daw.Super8

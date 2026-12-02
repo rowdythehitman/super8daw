@@ -765,6 +765,12 @@ impl App {
         self.storage.save_settings(&self.settings);
     }
 
+    /// Open a project given on the command line (skips the autosave recovery prompt).
+    pub fn open_from_cli(&mut self, path: PathBuf) {
+        self.recover = None;
+        self.open_path(path);
+    }
+
     fn open_path(&mut self, path: PathBuf) {
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str::<Project>(&s).map_err(|e| e.to_string())) {
             Ok(p) => {

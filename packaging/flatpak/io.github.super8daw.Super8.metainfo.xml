@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.super8daw.Super8</id>
+  <name>SUPER8</name>
+  <summary>Make NES and SNES style music</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="io.github.super8daw">
+    <name>SUPER8</name>
+  </developer>
+  <description>
+    <p>
+      A tiny DAW for chiptune music. Every sound comes from emulated console sound chips:
+      the NES 2A03 (pulse, triangle, noise and DPCM) and the SNES S-DSP (BRR samples,
+      Gaussian interpolation, hardware envelopes and the famous echo).
+    </p>
+    <ul>
+      <li>FL-style piano roll, drum step sequencer and playlist</li>
+      <li>Built-in NES and SNES instruments and drum kits, arpeggiator, vibrato, sweeps and glide</li>
+      <li>Record from your computer keyboard or a MIDI keyboard</li>
+      <li>Import MIDI files and turn WAV files into real SNES samples</li>
+      <li>Export WAV, MP3 and OGG</li>
+      <li>A pop-out NES-resolution visualizer with a game that plays to your music</li>
+      <li>A guided tour for first-time users</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.super8daw.Super8.desktop</launchable>
+  <provides>
+    <binary>super8daw</binary>
+  </provides>
+  <categories>
+    <category>Audio</category>
+    <category>Music</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.0" date="2026-12-02">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>
