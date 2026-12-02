@@ -2,12 +2,14 @@
 #![allow(dead_code)]
 
 mod audio;
+mod b64;
 mod chip;
 mod engine;
 mod export;
 mod input;
 mod midi_file;
 mod presets;
+mod sample_import;
 mod project;
 mod storage;
 mod ui;

@@ -146,7 +146,7 @@ struct Voice {
     dmc_center: f32,
 }
 
-fn make_chip(inst: &Instrument, key: u8, sr: f64) -> Chip {
+fn make_chip(inst: &Instrument, key: u8, sr: f64, samples: &[UserSample]) -> Chip {
     match inst.source {
         Source::NesPulse { duty } => {
             let mut p = Pulse::default();
@@ -164,7 +164,7 @@ fn make_chip(inst: &Instrument, key: u8, sr: f64) -> Chip {
             let rate = (15 - (60 - key as i32)).clamp(0, 15) as u8;
             Chip::Dmc(Dmc::new(bank().dpcm(sample), rate, 64))
         }
-        Source::Snes { sample } => Chip::Snes(SnesVoice::new(bank().brr(sample), inst.adsr, sr)),
+        Source::Snes { sample } => Chip::Snes(SnesVoice::new(resolve_brr(sample, samples), inst.adsr, sr)),
     }
 }
 
@@ -180,8 +180,9 @@ fn chip_matches(chip: &Chip, src: &Source) -> bool {
 }
 
 impl Voice {
-    fn new(inst: &Instrument, key: u8, vel: u8, src: Src, end_tick: f64, sr: f64, age: u64, start_pitch: Option<f32>) -> Self {
-        let mut chip = make_chip(inst, key, sr);
+    #[allow(clippy::too_many_arguments)]
+    fn new(inst: &Instrument, key: u8, vel: u8, src: Src, end_tick: f64, sr: f64, age: u64, start_pitch: Option<f32>, samples: &[UserSample]) -> Self {
+        let mut chip = make_chip(inst, key, sr, samples);
         let dmc_center = if let Chip::Dmc(d) = &mut chip { d.run(1.0) } else { 0.0 };
         let target = key as f32;
         let pitch = start_pitch.unwrap_or(target);
@@ -645,7 +646,7 @@ impl Engine {
                 }
                 for (li, layer) in pad.layers.iter().enumerate() {
                     let k = (layer.key as i32 + pad.tune).clamp(0, 127) as u8;
-                    let mut v = Voice::new(&layer.inst, k, vel, src, end_tick, sr, age, None);
+                    let mut v = Voice::new(&layer.inst, k, vel, src, end_tick, sr, age, None, &project.samples);
                     v.pad = Some((key as usize, li));
                     v.trig = key;
                     v.one_shot = match layer.inst.source {
@@ -673,7 +674,7 @@ impl Engine {
                         for v in &mut rt.voices {
                             v.kill();
                         }
-                        let mut v = Voice::new(inst, first, vel, src, f64::INFINITY, sr, age, None);
+                        let mut v = Voice::new(inst, first, vel, src, f64::INFINITY, sr, age, None, &project.samples);
                         v.frame(inst, 0);
                         rt.voices.push(v);
                         rt.arp_step = 1;
@@ -697,7 +698,7 @@ impl Engine {
                             v.kill();
                         }
                         let start = if glide > 0.0 { rt.last_pitch } else { None };
-                        let mut v = Voice::new(inst, key, vel, src, end_tick, sr, age, start);
+                        let mut v = Voice::new(inst, key, vel, src, end_tick, sr, age, start, &project.samples);
                         v.frame(inst, 0);
                         rt.voices.push(v);
                     }
@@ -719,7 +720,7 @@ impl Engine {
                             .unwrap();
                         rt.voices[steal].kill();
                     }
-                    let mut v = Voice::new(inst, key, vel, src, end_tick, sr, age, None);
+                    let mut v = Voice::new(inst, key, vel, src, end_tick, sr, age, None, &project.samples);
                     v.frame(inst, 0);
                     rt.voices.push(v);
                 }
@@ -1136,6 +1137,27 @@ mod tests {
         let sine = presets::preset("SINE PAD");
         let f = measure_freq(sine, 69);
         assert!((f - 440.0).abs() < 3.0, "snes sine A4 = {f}");
+    }
+
+    #[test]
+    fn user_sample_plays_in_tune() {
+        use crate::sample_import::{build, Options, Quality, Wav};
+        let rate = 44100;
+        let wav = Wav { pcm: (0..rate / 2).map(|i| (i as f32 / rate as f32 * 440.0 * std::f32::consts::TAU).sin() * 0.5).collect(), rate: rate as u32, channels: 1 };
+        let s = build(99, &wav, &Options { root_key: 69, quality: Quality::Mid, loop_from: Some(0.3), ..Default::default() });
+        let mut p = Project::empty();
+        p.samples.push(s);
+        let inst = Instrument { source: Source::Snes { sample: crate::chip::samples::SampleId::User(99) }, ..Default::default() };
+        let id = p.add_channel("T", ChannelKind::Synth(inst));
+        let shared = Arc::new(Shared::new());
+        let mut e = Engine::new(Arc::new(p), 48000.0, shared);
+        // play one octave up: should be 880 Hz
+        e.handle(Cmd::NoteOn { chan: id, key: 81, vel: 127 });
+        let mut buf = vec![0.0; 48000 * 2];
+        e.render(&mut buf);
+        let mono: Vec<f32> = buf.chunks(2).map(|f| f[0]).skip(4800).collect();
+        let crossings = mono.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count() as f64 / (mono.len() as f64 / 48000.0);
+        assert!((crossings - 880.0).abs() < 10.0, "{crossings}");
     }
 
     #[test]

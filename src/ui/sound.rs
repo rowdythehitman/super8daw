@@ -2,7 +2,8 @@
 
 use super::theme::*;
 use super::App;
-use crate::chip::samples::{bank, SampleId};
+use crate::chip::samples::SampleId;
+use crate::project::{resolve_brr, UserSample};
 use crate::chip::snes;
 use crate::engine::Cmd;
 use crate::presets;
@@ -16,6 +17,22 @@ pub struct State {
     kb_held: Option<u8>,
     /// name being typed for "save as preset"
     saving: Option<String>,
+}
+
+/// What the source editor wants the app to do with user samples.
+pub enum SampleAction {
+    /// import a WAV into the instrument being edited (pad, layer for drum kits)
+    Import(Option<(usize, usize)>),
+    Delete(u32),
+    SetRoot(u32, u8),
+}
+
+/// Shared context for the instrument editors.
+pub struct EditCtx<'a> {
+    pub samples: &'a [UserSample],
+    pub action: Option<SampleAction>,
+    /// which drum pad layer is being drawn (None for synth channels)
+    pub layer: Option<(usize, usize)>,
 }
 
 enum PresetAction {
@@ -54,6 +71,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     let mut cmds: Vec<Cmd> = vec![];
     let mut preset_action: Option<PresetAction> = None;
+    let samples = app.project.samples.clone();
+    let mut ectx = EditCtx { samples: &samples, action: None, layer: None };
     egui::ScrollArea::vertical().id_salt("sound").show(ui, |ui| {
         let sizes = app.sizes;
         let sel_pad = &mut app.snd.sel_pad;
@@ -135,10 +154,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         match &mut ch.kind {
             ChannelKind::Synth(inst) => {
-                instrument_editor(ui, inst, false, &sizes);
+                instrument_editor(ui, inst, false, &sizes, &mut ectx);
             }
             ChannelKind::Drums(kit) => {
-                drum_editor(ui, kit, sel_pad, chan_id, &mut cmds, &sizes);
+                drum_editor(ui, kit, sel_pad, chan_id, &mut cmds, &sizes, &mut ectx);
             }
         }
         ui.add_space(8.0);
@@ -148,6 +167,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             keyboard(ui, app.kb_octave, chan_id, &mut app.snd.kb_held, &mut cmds);
         }
     });
+    match ectx.action.take() {
+        Some(SampleAction::Import(layer)) => app.begin_sample_import(chan_id, layer, None),
+        Some(SampleAction::Delete(id)) => {
+            let name = app.project.sample_name(SampleId::User(id));
+            app.project.delete_sample(id);
+            app.set_status(format!("DELETED SAMPLE '{name}'"));
+        }
+        Some(SampleAction::SetRoot(id, key)) => {
+            if let Some(s) = app.project.samples.iter_mut().find(|s| s.id == id) {
+                *s = s.with_root(key);
+            }
+        }
+        None => {}
+    }
     match preset_action {
         Some(PresetAction::Save(name)) => {
             if let Some(ch) = app.project.channel(chan_id) {
@@ -207,11 +240,11 @@ fn preset_menu(ui: &mut egui::Ui, inst: &mut Instrument, user: &[UserPreset], ac
     super::mark(ui, "snd_preset", r.response.rect);
 }
 
-pub fn instrument_editor(ui: &mut egui::Ui, inst: &mut Instrument, drum_layer: bool, sizes: &Sizes) {
+pub fn instrument_editor(ui: &mut egui::Ui, inst: &mut Instrument, drum_layer: bool, sizes: &Sizes, ectx: &mut EditCtx) {
     let w = 250.0;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-        card(ui, "SOURCE", if inst.source.is_nes() { RED } else { BLUE }, w, |ui| source_editor(ui, inst, sizes));
+        card(ui, "SOURCE", if inst.source.is_nes() { RED } else { BLUE }, w, |ui| source_editor(ui, inst, sizes, ectx));
         card(ui, "VOLUME ENVELOPE", GREEN, w, |ui| envelope_editor(ui, inst));
         card(ui, "PITCH", ORANGE, w, |ui| pitch_editor(ui, inst, drum_layer));
         if !drum_layer {
@@ -220,7 +253,7 @@ pub fn instrument_editor(ui: &mut egui::Ui, inst: &mut Instrument, drum_layer: b
     });
 }
 
-fn source_editor(ui: &mut egui::Ui, inst: &mut Instrument, sizes: &Sizes) {
+fn source_editor(ui: &mut egui::Ui, inst: &mut Instrument, sizes: &Sizes, ectx: &mut EditCtx) {
     ui.label(RichText::new("NINTENDO 2A03 (NES)").color(RED));
     ui.horizontal_wrapped(|ui| {
         let s = inst.source;
@@ -295,9 +328,46 @@ fn source_editor(ui: &mut egui::Ui, inst: &mut Instrument, sizes: &Sizes) {
             sample_grid(ui, sample, &SampleId::TONAL, BLUE);
             ui.label(RichText::new("DRUMS").color(LAVENDER));
             sample_grid(ui, sample, &SampleId::DRUMS, BLUE);
-            let s = bank().brr(*sample);
+            ui.label(RichText::new("MY SAMPLES").color(YELLOW));
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
+                for us in ectx.samples {
+                    let id = SampleId::User(us.id);
+                    let r = chip_button(ui, *sample == id, YELLOW, &us.name).on_hover_text(format!(
+                        "{} KHZ, ROOT {}, {} BYTES. RIGHT CLICK FOR OPTIONS",
+                        us.rate / 1000,
+                        note_name(us.root_key),
+                        us.data.brr_bytes
+                    ));
+                    if r.clicked() {
+                        *sample = id;
+                    }
+                    r.context_menu(|ui| {
+                        ui.horizontal(|ui| {
+                            ui.label("ROOT NOTE");
+                            let mut k = us.root_key;
+                            if ui.add(egui::DragValue::new(&mut k).range(12..=108).custom_formatter(|v, _| note_name(v as u8))).changed() {
+                                ectx.action = Some(SampleAction::SetRoot(us.id, k));
+                            }
+                        });
+                        if ui.button(RichText::new("DELETE SAMPLE").color(RED)).clicked() {
+                            ectx.action = Some(SampleAction::Delete(us.id));
+                            ui.close();
+                        }
+                    });
+                }
+                if ui.button(RichText::new("+ IMPORT WAV...").color(GREEN)).on_hover_text("TURN ANY WAV INTO A REAL SNES (BRR) SAMPLE. YOU CAN ALSO DROP A WAV ON THE WINDOW").clicked() {
+                    ectx.action = Some(SampleAction::Import(ectx.layer));
+                }
+            });
+            let s = resolve_brr(*sample, ectx.samples);
             waveform(ui, &s.pcm, s.loop_start);
+            let total: usize = ectx.samples.iter().map(|s| s.data.brr_bytes).sum();
             ui.label(RichText::new(format!("{} BYTES BRR{}", s.brr_bytes, if s.loop_start.is_some() { "  LOOPED" } else { "" })).color(LAVENDER));
+            if total > 0 {
+                let kb = total as f32 / 1024.0;
+                ui.label(RichText::new(format!("MY SAMPLES: {kb:.0} KB  (REAL SNES: 64 KB)")).color(if kb > 64.0 { ORANGE } else { DARK_GREY }));
+            }
         }
     }
     let _ = sizes;
@@ -565,7 +635,7 @@ fn arp_editor(ui: &mut egui::Ui, arp: &mut Arp) {
     });
 }
 
-fn drum_editor(ui: &mut egui::Ui, kit: &mut DrumKit, sel_pad: &mut usize, chan_id: u32, cmds: &mut Vec<Cmd>, sizes: &Sizes) {
+fn drum_editor(ui: &mut egui::Ui, kit: &mut DrumKit, sel_pad: &mut usize, chan_id: u32, cmds: &mut Vec<Cmd>, sizes: &Sizes, ectx: &mut EditCtx) {
     if kit.pads.is_empty() {
         kit.pads.push(DrumPad { name: "PAD".into(), layers: vec![], volume: 1.0, pan: 0.0, choke: 0, tune: 0 });
     }
@@ -626,7 +696,8 @@ fn drum_editor(ui: &mut egui::Ui, kit: &mut DrumKit, sel_pad: &mut usize, chan_i
                 remove = Some(li);
             }
         });
-        instrument_editor(ui, &mut layer.inst, true, sizes);
+        ectx.layer = Some((*sel_pad, li));
+        instrument_editor(ui, &mut layer.inst, true, sizes, ectx);
     }
     if let Some(i) = remove {
         pad.layers.remove(i);

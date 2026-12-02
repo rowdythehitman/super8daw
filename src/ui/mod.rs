@@ -17,6 +17,8 @@ use crate::engine::{Cmd, PlayMode};
 use crate::export::{self, Format};
 use crate::input::{midi, InputEvent, InputHub, InputSource, Target};
 use crate::midi_file;
+use crate::sample_import::{self, Quality};
+use crate::chip::samples::SampleId;
 use crate::presets;
 use crate::storage::{self, Settings, Storage, UserPreset};
 use crate::project::*;
@@ -128,6 +130,15 @@ struct OpenRec {
     start: f64,
 }
 
+struct SampleImport {
+    wav: sample_import::Wav,
+    opts: sample_import::Options,
+    loop_pct: f32,
+    chan: u32,
+    /// drum pad + layer to put the sample on (None = synth channel)
+    layer: Option<(usize, usize)>,
+}
+
 struct ExportDialog {
     format: Format,
     song: bool,
@@ -178,6 +189,7 @@ pub struct App {
     /// project found in the autosave file at startup (offer to recover it)
     recover: Option<Project>,
     midi_import: Option<MidiImport>,
+    sample_import: Option<SampleImport>,
     /// live recording into the current pattern
     pub recording: bool,
     rec_open: Vec<OpenRec>,
@@ -261,6 +273,7 @@ impl App {
             closed_folders: Default::default(),
             lib_filter: String::new(),
             midi_import: None,
+            sample_import: None,
             recording: false,
             rec_open: vec![],
             rec_quantize: true,
@@ -516,6 +529,98 @@ impl App {
     fn open(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("SUPER8 project", &["s8", "json"]).pick_file() else { return };
         self.open_path(path);
+    }
+
+    /// Ask for a WAV (unless `path` is given) and open the sample import dialog.
+    pub fn begin_sample_import(&mut self, chan: u32, layer: Option<(usize, usize)>, path: Option<PathBuf>) {
+        let path = match path {
+            Some(p) => p,
+            None => match rfd::FileDialog::new().add_filter("WAV audio", &["wav", "wave"]).pick_file() {
+                Some(p) => p,
+                None => return,
+            },
+        };
+        match sample_import::read_wav(&path) {
+            Ok(wav) => {
+                let is_drums = self.project.channel(chan).is_some_and(|c| c.is_drums());
+                let name: String = path.file_stem().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_else(|| "SAMPLE".into()).chars().take(12).collect();
+                let opts = sample_import::Options {
+                    name,
+                    max_secs: if is_drums { 2.0 } else { 6.0 },
+                    ..Default::default()
+                };
+                self.sample_import = Some(SampleImport { wav, opts, loop_pct: 50.0, chan, layer });
+            }
+            Err(e) => self.set_status(format!("SAMPLE IMPORT FAILED: {e}")),
+        }
+    }
+
+    fn finish_sample_import(&mut self, si: SampleImport) {
+        let id = self.project.alloc_id();
+        let s = sample_import::build(id, &si.wav, &si.opts);
+        let (name, bytes, root) = (s.name.clone(), s.data.brr_bytes, s.root_key);
+        self.project.samples.push(s);
+        let src = Source::Snes { sample: SampleId::User(id) };
+        if let Some(ch) = self.project.channel_mut(si.chan) {
+            match (&mut ch.kind, si.layer) {
+                (ChannelKind::Synth(inst), _) => {
+                    inst.source = src;
+                    inst.arp.enabled = false;
+                }
+                (ChannelKind::Drums(kit), Some((p, l))) => {
+                    if let Some(layer) = kit.pads.get_mut(p).and_then(|pad| pad.layers.get_mut(l)) {
+                        layer.inst.source = src;
+                        layer.inst.adsr = crate::chip::snes::Adsr { attack: 15, decay: 7, sustain_level: 7, sustain_rate: 0, release: 31 };
+                        layer.key = root;
+                    }
+                }
+                (ChannelKind::Drums(kit), None) => {
+                    // dropped on a drum channel: put it on the selected pad
+                    let p = self.snd.sel_pad.min(kit.pads.len().saturating_sub(1));
+                    if let Some(pad) = kit.pads.get_mut(p) {
+                        let mut inst = Instrument { source: src, ..Default::default() };
+                        inst.adsr = crate::chip::snes::Adsr { attack: 15, decay: 7, sustain_level: 7, sustain_rate: 0, release: 31 };
+                        pad.layers = vec![PadLayer { inst, key: root }];
+                    }
+                }
+            }
+        }
+        self.view = View::Sound;
+        self.set_status(format!("IMPORTED '{name}' ({} KB BRR) - PLAY IT WITH YOUR KEYBOARD", bytes.div_ceil(1024)));
+    }
+
+    /// Files dragged onto the window: WAV = sample, MIDI = import, .s8 = open.
+    fn handle_dropped_files(&mut self, ctx: &egui::Context) {
+        let files = ctx.input(|i| i.raw.dropped_files.clone());
+        for f in files {
+            let path = f.path().to_path_buf();
+            if path.as_os_str().is_empty() {
+                continue;
+            }
+            let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            match ext.as_str() {
+                "wav" | "wave" => {
+                    let chan = self.sel_chan;
+                    self.begin_sample_import(chan, None, Some(path));
+                }
+                "mid" | "midi" | "smf" => {
+                    let res = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|d| midi_file::parse(&d));
+                    match res {
+                        Ok(song) if !song.parts.is_empty() => {
+                            let name = path.file_stem().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_else(|| "MIDI".into());
+                            let choices = song.parts.iter().map(|_| midi_file::PartChoice { include: true, preset: String::new() }).collect();
+                            let mut imp = MidiImport { name, song, choices, style: midi_file::Style::Mixed, new_project: true, set_tempo: true };
+                            imp.guess_all();
+                            self.midi_import = Some(imp);
+                        }
+                        Ok(_) => self.set_status("THAT MIDI FILE HAS NO NOTES"),
+                        Err(e) => self.set_status(format!("MIDI IMPORT FAILED: {e}")),
+                    }
+                }
+                "s8" | "json" => self.open_path(path),
+                _ => self.set_status(format!("CAN'T IMPORT .{} FILES (TRY WAV, MID OR S8)", ext.to_uppercase())),
+            }
+        }
     }
 
     fn pick_midi(&mut self) {
@@ -1481,6 +1586,72 @@ impl App {
         if let Some((f, s, l)) = start {
             self.start_export(f, s, l);
         }
+        let mut do_sample: Option<bool> = None;
+        if let Some(si) = &mut self.sample_import {
+            egui::Window::new("IMPORT SAMPLE").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                let w = &si.wav;
+                ui.label(RichText::new(format!("{} HZ {}  {:.2} S", w.rate, if w.channels > 1 { "STEREO -> MONO" } else { "MONO" }, w.secs())).color(LAVENDER));
+                egui::Grid::new("sample_opts").spacing([8.0, 6.0]).show(ui, |ui| {
+                    ui.label(RichText::new("NAME").color(LAVENDER));
+                    let mut n = si.opts.name.clone();
+                    if ui.add(egui::TextEdit::singleline(&mut n).desired_width(160.0)).changed() {
+                        si.opts.name = n.to_uppercase();
+                    }
+                    ui.end_row();
+                    ui.label(RichText::new("ROOT NOTE").color(LAVENDER));
+                    ui.add(egui::DragValue::new(&mut si.opts.root_key).range(12..=108).custom_formatter(|v, _| note_name(v as u8)))
+                        .on_hover_text("THE NOTE THAT PLAYS THE SAMPLE AT ITS ORIGINAL PITCH");
+                    ui.end_row();
+                    ui.label(RichText::new("QUALITY").color(LAVENDER));
+                    ui.horizontal(|ui| {
+                        for q in Quality::ALL {
+                            if chip_button(ui, si.opts.quality == q, BLUE, q.label()).clicked() {
+                                si.opts.quality = q;
+                            }
+                        }
+                    });
+                    ui.end_row();
+                    ui.label(RichText::new("LOOP").color(LAVENDER));
+                    ui.horizontal(|ui| {
+                        let mut on = si.opts.loop_from.is_some();
+                        if ui.checkbox(&mut on, "LOOP FROM").changed() {
+                            si.opts.loop_from = on.then_some(si.loop_pct / 100.0);
+                        }
+                        if ui.add_enabled(on, egui::Slider::new(&mut si.loop_pct, 0.0..=95.0).suffix("%").fixed_decimals(0)).changed() {
+                            si.opts.loop_from = Some(si.loop_pct / 100.0);
+                        }
+                    });
+                    ui.end_row();
+                    ui.label(RichText::new("MAX LENGTH").color(LAVENDER));
+                    ui.add(egui::Slider::new(&mut si.opts.max_secs, 0.1..=10.0).suffix(" S").fixed_decimals(1));
+                    ui.end_row();
+                    ui.label("");
+                    ui.horizontal(|ui| {
+                        ui.checkbox(&mut si.opts.trim, "TRIM SILENCE");
+                        ui.checkbox(&mut si.opts.normalize, "NORMALIZE");
+                    });
+                    ui.end_row();
+                });
+                let kb = sample_import::estimate_bytes(&si.wav, &si.opts) as f32 / 1024.0;
+                ui.label(RichText::new(format!("ABOUT {kb:.0} KB OF BRR DATA  (A REAL SNES HAS 64 KB FOR ALL SOUNDS)")).color(if kb > 64.0 { ORANGE } else { GREEN }));
+                ui.horizontal(|ui| {
+                    if chip_button(ui, true, GREEN, "IMPORT").clicked() {
+                        do_sample = Some(true);
+                    }
+                    if ui.button("CANCEL").clicked() {
+                        do_sample = Some(false);
+                    }
+                });
+            });
+        }
+        match do_sample {
+            Some(true) => {
+                let si = self.sample_import.take().unwrap();
+                self.finish_sample_import(si);
+            }
+            Some(false) => self.sample_import = None,
+            None => {}
+        }
         let mut do_import: Option<bool> = None;
         if let Some(imp) = &mut self.midi_import {
             egui::Window::new("IMPORT MIDI").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -1635,6 +1806,7 @@ impl eframe::App for App {
         self.status_time += ctx.input(|i| i.stable_dt) as f64;
 
         self.handle_keys(&ctx);
+        self.handle_dropped_files(&ctx);
         self.process_input();
         if self.recording {
             ctx.request_repaint();
@@ -1833,6 +2005,17 @@ mod screenshots {
             imp.guess_all();
             a.finish_midi_import(imp);
         });
+        shoot("sample_dialog", |a| {
+            let wav = sample_import::Wav { pcm: (0..44100).map(|i| ((i as f32) * 0.05).sin() * (1.0 - i as f32 / 44100.0)).collect(), rate: 44100, channels: 2 };
+            a.view = View::Sound;
+            a.sample_import = Some(SampleImport { wav, opts: sample_import::Options { name: "VOX".into(), ..Default::default() }, loop_pct: 50.0, chan: a.sel_chan, layer: None });
+        });
+        shoot("my_samples", |a| {
+            let wav = sample_import::Wav { pcm: (0..30000).map(|i| ((i as f32) * 0.06).sin() * (1.0 - i as f32 / 30000.0)).collect(), rate: 32000, channels: 1 };
+            a.view = View::Sound;
+            let chan = a.sel_chan;
+            a.finish_sample_import(SampleImport { wav, opts: sample_import::Options { name: "VOX".into(), loop_from: Some(0.5), ..Default::default() }, loop_pct: 50.0, chan, layer: None });
+        });
         shoot("loop_scale", |a| {
             a.view = View::Song;
             a.project.loop_region = Some((4 * BAR, 8 * BAR));
@@ -1959,6 +2142,39 @@ mod interaction_tests {
         h.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
         h.run_steps(2);
         assert!(h.state().project.pattern(pat).unwrap().notes_for(lead).is_empty(), "one undo removes the take");
+    }
+
+    #[test]
+    #[ignore]
+    fn import_wav_sample() {
+        let dir = std::env::temp_dir().join("super8_wav_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("my_voice.wav");
+        let spec = hound::WavSpec { channels: 2, sample_rate: 44100, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+        let mut w = hound::WavWriter::create(&path, spec).unwrap();
+        for i in 0..22050 {
+            let s = ((i as f32 / 44100.0 * 330.0 * std::f32::consts::TAU).sin() * 12000.0) as i16;
+            w.write_sample(s).unwrap();
+            w.write_sample(s).unwrap();
+        }
+        w.finalize().unwrap();
+        let mut h = harness(|a| a.view = View::Sound);
+        let lead = h.state().project.channels[3].id;
+        h.state_mut().select_channel(lead);
+        h.state_mut().begin_sample_import(lead, None, Some(path));
+        assert!(h.state().sample_import.is_some());
+        h.run_steps(2);
+        let si = h.state_mut().sample_import.take().unwrap();
+        h.state_mut().finish_sample_import(si);
+        h.run_steps(3);
+        let a = h.state();
+        assert_eq!(a.project.samples.len(), 1);
+        assert_eq!(a.project.samples[0].name, "MY_VOICE");
+        let uid = a.project.samples[0].id;
+        match &a.project.channel(lead).unwrap().kind {
+            ChannelKind::Synth(i) => assert_eq!(i.source, Source::Snes { sample: SampleId::User(uid) }),
+            _ => panic!(),
+        }
     }
 
     #[test]

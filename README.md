@@ -38,6 +38,17 @@ WATERFALL, CHANNELS (per-channel notes, levels, pitch trails, drum pad lights) a
 **BIT RUNNER**, a self-playing platformer: kicks jump, melody notes become coins at their
 pitch, snares shake the screen, hats twinkle stars, toms/crashes spawn slimes, bass pulses the ground.
 
+### More tools
+* **Loop region**: drag across the playlist ruler; LOOP toggles it (exports ignore it).
+* **Recording**: REC (Ctrl+R) loops the current pattern with a click and records what you play, quantised. One undo removes a take.
+* **Scale + chord brush**: highlight a key in the piano roll, LOCK notes to it, and place whole in-key chords per click.
+* **My Sounds**: SAVE AS PRESET in SOUND keeps instruments/kits for every project.
+* **MIDI import** (FILE menu or drag a .mid onto the window): tracks become channels, cut into shared 4-bar patterns.
+* **WAV import** (SNES source → + IMPORT WAV, or drop a .wav): converted to a real BRR sample at 32/16/8 kHz with loop point and root note, stored inside the project.
+* **Autosave** every minute with crash recovery, **recent files**, and a **metronome**.
+
+Settings, presets and the autosave live in `~/.local/share/super8`.
+
 New here? **FILE → START TUTORIAL** gives a guided tour that highlights each part of the app.
 
 Press `?` in the app to see every shortcut. The main ones: Space play/stop, Tab

@@ -1,8 +1,9 @@
 //! Song data model. Everything here is plain data (serde) so projects can be
 //! saved as JSON and cheaply snapshotted for undo / the audio thread.
 
-use crate::chip::samples::SampleId;
-use crate::chip::snes::Adsr;
+use crate::chip::samples::{bank, midi_freq, SampleId};
+use crate::chip::snes::{Adsr, BrrSample};
+use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -414,6 +415,80 @@ pub struct Project {
     /// piano roll scale helper
     #[serde(default)]
     pub scale: ScaleSettings,
+    /// samples imported by the user (stored BRR-compressed inside the project)
+    #[serde(default)]
+    pub samples: Vec<UserSample>,
+}
+
+/// A user-imported sample. Serialized as base64 BRR data (what a real SNES would store).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(into = "UserSampleFile", try_from = "UserSampleFile")]
+pub struct UserSample {
+    pub id: u32,
+    pub name: String,
+    /// key at which the sample plays at its original speed
+    pub root_key: u8,
+    /// sample rate the audio was stored at (32000 = full SNES quality)
+    pub rate: u32,
+    pub data: Arc<BrrSample>,
+}
+
+impl UserSample {
+    pub fn base_freq(root_key: u8, rate: u32) -> f64 {
+        // at pitch 0x1000 the DSP plays 32000 samples/s
+        midi_freq(root_key as f64) * 32000.0 / rate.max(1) as f64
+    }
+    /// Same sample with a new root key (no re-encoding needed).
+    pub fn with_root(&self, root_key: u8) -> Self {
+        let d = &self.data;
+        let data = Arc::new(BrrSample::from_blocks(d.name.clone(), d.blocks.clone(), d.loop_start, Self::base_freq(root_key, self.rate)));
+        Self { root_key, data, ..self.clone() }
+    }
+}
+
+impl PartialEq for UserSample {
+    fn eq(&self, o: &Self) -> bool {
+        self.id == o.id && self.name == o.name && self.root_key == o.root_key && self.rate == o.rate
+            && (Arc::ptr_eq(&self.data, &o.data) || self.data.blocks == o.data.blocks)
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct UserSampleFile {
+    id: u32,
+    name: String,
+    root_key: u8,
+    rate: u32,
+    loop_start: Option<usize>,
+    brr: String,
+}
+
+impl From<UserSample> for UserSampleFile {
+    fn from(s: UserSample) -> Self {
+        let bytes: Vec<u8> = s.data.blocks.iter().flatten().copied().collect();
+        Self { id: s.id, name: s.name, root_key: s.root_key, rate: s.rate, loop_start: s.data.loop_start, brr: crate::b64::encode(&bytes) }
+    }
+}
+
+impl TryFrom<UserSampleFile> for UserSample {
+    type Error = String;
+    fn try_from(f: UserSampleFile) -> Result<Self, String> {
+        let bytes = crate::b64::decode(&f.brr)?;
+        if bytes.len() % 9 != 0 {
+            return Err(format!("sample '{}': BRR data is not a whole number of blocks", f.name));
+        }
+        let blocks: Vec<[u8; 9]> = bytes.chunks(9).map(|c| c.try_into().unwrap()).collect();
+        let data = Arc::new(BrrSample::from_blocks(f.name.clone(), blocks, f.loop_start, UserSample::base_freq(f.root_key, f.rate)));
+        Ok(Self { id: f.id, name: f.name, root_key: f.root_key, rate: f.rate, data })
+    }
+}
+
+/// Look up the BRR data for a sample id (built-in bank or project sample).
+pub fn resolve_brr(id: SampleId, samples: &[UserSample]) -> Arc<BrrSample> {
+    match id {
+        SampleId::User(uid) => samples.iter().find(|s| s.id == uid).map(|s| s.data.clone()).unwrap_or_else(|| bank().brr(SampleId::Square)),
+        _ => bank().brr(id),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -512,6 +587,30 @@ impl ScaleSettings {
 }
 
 impl Project {
+    /// Display name of a sample (built-in or user).
+    pub fn sample_name(&self, id: SampleId) -> String {
+        match id {
+            SampleId::User(uid) => self.samples.iter().find(|s| s.id == uid).map(|s| s.name.clone()).unwrap_or_else(|| "MISSING".into()),
+            _ => id.name().to_string(),
+        }
+    }
+
+    /// Remove a user sample; instruments that used it fall back to a square wave.
+    pub fn delete_sample(&mut self, uid: u32) {
+        self.samples.retain(|s| s.id != uid);
+        let fix = |inst: &mut Instrument| {
+            if inst.source == (Source::Snes { sample: SampleId::User(uid) }) {
+                inst.source = Source::Snes { sample: SampleId::Square };
+            }
+        };
+        for ch in &mut self.channels {
+            match &mut ch.kind {
+                ChannelKind::Synth(i) => fix(i),
+                ChannelKind::Drums(k) => k.pads.iter_mut().flat_map(|p| p.layers.iter_mut()).for_each(|l| fix(&mut l.inst)),
+            }
+        }
+    }
+
     pub fn alloc_id(&mut self) -> u32 {
         self.next_id += 1;
         self.next_id
@@ -592,6 +691,7 @@ impl Project {
             loop_region: None,
             loop_on: false,
             scale: ScaleSettings::default(),
+            samples: vec![],
         }
     }
 }

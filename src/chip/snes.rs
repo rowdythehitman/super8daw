@@ -180,17 +180,19 @@ pub fn brr_decode(blocks: &[[u8; 9]]) -> Vec<i16> {
 /// A sample stored in "ARAM": BRR blocks plus the decoded result used for playback.
 #[derive(Debug)]
 pub struct BrrSample {
-    pub name: &'static str,
+    pub name: String,
     pub pcm: Vec<i16>,
     pub loop_start: Option<usize>,
     /// Frequency (Hz) produced at pitch register 0x1000.
     pub base_freq: f64,
     pub brr_bytes: usize,
+    /// the compressed data itself (what a real SNES stores in ARAM)
+    pub blocks: Vec<[u8; 9]>,
 }
 
 impl BrrSample {
     /// Build from float PCM (-1..1) sampled at 32 kHz. Length is padded to 16.
-    pub fn from_f32(name: &'static str, pcm: &[f32], loop_start: Option<usize>, base_freq: f64) -> Self {
+    pub fn from_f32(name: impl Into<String>, pcm: &[f32], loop_start: Option<usize>, base_freq: f64) -> Self {
         let mut v: Vec<i32> = pcm.iter().map(|s| (s.clamp(-1.0, 1.0) * 30000.0) as i32).collect();
         while v.len() % 16 != 0 {
             v.push(0);
@@ -200,8 +202,13 @@ impl BrrSample {
             v.extend(std::iter::repeat_n(0, 32));
         }
         let blocks = brr_encode(&v, loop_start);
+        Self::from_blocks(name, blocks, loop_start, base_freq)
+    }
+
+    /// Rebuild from stored BRR blocks (e.g. when loading a project).
+    pub fn from_blocks(name: impl Into<String>, blocks: Vec<[u8; 9]>, loop_start: Option<usize>, base_freq: f64) -> Self {
         let pcm = brr_decode(&blocks);
-        Self { name, pcm, loop_start, base_freq, brr_bytes: blocks.len() * 9 }
+        Self { name: name.into(), pcm, loop_start, base_freq, brr_bytes: blocks.len() * 9, blocks }
     }
 }
 
@@ -602,7 +609,7 @@ mod tests {
 /// Simulate the hardware envelope (for drawing). Key is held for `hold_ms`,
 /// returns `points` evenly spaced values over `total_ms`.
 pub fn simulate_adsr(adsr: Adsr, hold_ms: f32, total_ms: f32, points: usize) -> Vec<f32> {
-    let sample = std::sync::Arc::new(BrrSample { name: "sim", pcm: vec![1; 16], loop_start: Some(0), base_freq: 1.0, brr_bytes: 0 });
+    let sample = std::sync::Arc::new(BrrSample { name: "sim".into(), pcm: vec![1; 16], loop_start: Some(0), base_freq: 1.0, brr_bytes: 0, blocks: vec![] });
     let mut v = SnesVoice::new(sample, adsr, DSP_RATE);
     let total = (total_ms / 1000.0 * DSP_RATE as f32) as usize;
     let hold = (hold_ms / 1000.0 * DSP_RATE as f32) as usize;

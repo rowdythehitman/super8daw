@@ -171,7 +171,7 @@ const STEPS: &[Step] = &[
     Step {
         title: "SOUND: THE CHIP",
         body: "NES: PULSE (4 DUTY CYCLES), TRIANGLE (BASS - ON/OFF ONLY, LIKE REAL HARDWARE), NOISE (DRUMS, WIND), DPCM (CRUNCHY SAMPLES).\nSNES: BRR SAMPLES - STRINGS, CHOIR, PIANO AND MORE.",
-        tip: "MIX BOTH CHIPS IN ONE SONG IF YOU LIKE.",
+        tip: "PICK BRR SAMPLE, THEN '+ IMPORT WAV' (OR DROP A WAV ON THE WINDOW) TO TURN YOUR OWN SOUNDS INTO SNES SAMPLES.",
         targets: &["SOURCE"],
         setup: Setup::SoundSynth,
     },

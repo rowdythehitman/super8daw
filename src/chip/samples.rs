@@ -40,6 +40,8 @@ pub enum SampleId {
     Rim,
     Cowbell,
     Shaker,
+    /// a sample imported by the user, stored in the project (see `project::UserSample`)
+    User(u32),
 }
 
 impl SampleId {
@@ -110,6 +112,7 @@ impl SampleId {
             SampleId::Rim => "RIM",
             SampleId::Cowbell => "COWBELL",
             SampleId::Shaker => "SHAKER",
+            SampleId::User(_) => "MY SAMPLE",
         }
     }
 
@@ -349,7 +352,8 @@ fn make_brr(id: SampleId) -> BrrSample {
 
 /// Synthesised drum sounds at an arbitrary sample rate.
 pub fn drum_pcm(id: SampleId, sr: f64) -> Vec<f32> {
-    let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ id as u64);
+    let seed = SampleId::all().position(|x| x == id).unwrap_or(0) as u64;
+    let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ seed);
     let secs = match id {
         SampleId::Kick => 0.35,
         SampleId::Snare => 0.25,
