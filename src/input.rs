@@ -4,8 +4,8 @@
 //! turns its input into [`InputEvent`]s and sends them through an
 //! [`InputSender`]. The UI drains them each frame and the [`Router`] decides
 //! which channel plays them, which drum pad a note hits, and handles the
-//! sustain pedal. A new source therefore only has to produce events — see
-//! [`midi`] for the byte parser a MIDI backend would use.
+//! sustain pedal, pitch bend and mod wheel. Hardware MIDI lives in
+//! `midi_in.rs` and uses the byte parser in [`midi`].
 //!
 //! Events carry a timestamp so a future "record" mode can place notes on the
 //! timeline accurately even though they are routed once per UI frame.
@@ -21,7 +21,7 @@ pub enum InputSource {
     Midi(u8),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum InputEvent {
     NoteOn { note: u8, vel: u8 },
     NoteOff { note: u8 },
@@ -29,7 +29,14 @@ pub enum InputEvent {
     Sustain(bool),
     /// Release everything this source is holding.
     AllNotesOff,
+    /// Pitch wheel, -1..1 (centre 0)
+    PitchBend(f32),
+    /// Mod wheel (CC 1), 0..1
+    ModWheel(f32),
 }
+
+/// Pitch wheel range in semitones (the General MIDI default).
+pub const BEND_RANGE: f32 = 2.0;
 
 #[derive(Clone, Copy, Debug)]
 pub struct TimedEvent {
@@ -132,7 +139,10 @@ impl Router {
             InputEvent::AllNotesOff => {
                 self.pedal.retain(|s| *s != src);
                 self.release_where(&mut out, |h| h.source == src);
+                out.push(Cmd::PitchBend { chan: target.chan, semis: 0.0 });
             }
+            InputEvent::PitchBend(v) => out.push(Cmd::PitchBend { chan: target.chan, semis: v.clamp(-1.0, 1.0) * BEND_RANGE }),
+            InputEvent::ModWheel(v) => out.push(Cmd::ModWheel { chan: target.chan, amount: v.clamp(0.0, 1.0) }),
         }
         out
     }
@@ -202,7 +212,12 @@ pub mod midi {
                 Some((ch, if vel == 0 { InputEvent::NoteOff { note } } else { InputEvent::NoteOn { note, vel } }))
             }
             0x80 => Some((ch, InputEvent::NoteOff { note: d(0)? })),
+            0xE0 => {
+                let v = ((d(1)? as i32) << 7 | d(0)? as i32) - 8192;
+                Some((ch, InputEvent::PitchBend(v as f32 / 8192.0)))
+            }
             0xB0 => match (d(0)?, d(1)?) {
+                (1, v) => Some((ch, InputEvent::ModWheel(v as f32 / 127.0))),
                 (64, v) => Some((ch, InputEvent::Sustain(v >= 64))),
                 (120, _) | (123, _) => Some((ch, InputEvent::AllNotesOff)),
                 _ => None,
@@ -232,6 +247,9 @@ mod tests {
         assert_eq!(midi::parse(&[0x80, 60, 64]), Some((0, InputEvent::NoteOff { note: 60 })));
         assert_eq!(midi::parse(&[0xB0, 64, 127]), Some((0, InputEvent::Sustain(true))));
         assert_eq!(midi::parse(&[0xB0, 123, 0]), Some((0, InputEvent::AllNotesOff)));
+        assert_eq!(midi::parse(&[0xE0, 0x00, 0x40]), Some((0, InputEvent::PitchBend(0.0))));
+        assert_eq!(midi::parse(&[0xE0, 0x7F, 0x7F]), Some((0, InputEvent::PitchBend(8191.0 / 8192.0))));
+        assert_eq!(midi::parse(&[0xB0, 1, 127]), Some((0, InputEvent::ModWheel(1.0))));
         assert_eq!(midi::parse(&[0xF8]), None); // clock
         assert_eq!(midi::parse(&[0x90, 60]), None); // truncated
     }

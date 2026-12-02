@@ -8,6 +8,7 @@ mod engine;
 mod export;
 mod input;
 mod midi_file;
+mod midi_in;
 mod presets;
 mod sample_import;
 mod project;

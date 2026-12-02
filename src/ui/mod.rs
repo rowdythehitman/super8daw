@@ -175,6 +175,10 @@ pub struct App {
     pub input: InputHub,
     /// pop-out NES-resolution visualizer
     pub(crate) vis: vis::Vis,
+    /// hardware MIDI inputs (None in tests)
+    midi: Option<crate::midi_in::MidiDevices>,
+    midi_seen: u32,
+    midi_flash: f64,
     /// guided tour (FILE > START TUTORIAL)
     pub(crate) tut: tutorial::Tutorial,
     rename: Option<(RenameTarget, String)>,
@@ -210,16 +214,22 @@ const KEYMAP: [(Key, i32); 29] = [
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        Self::with_storage(cc, Storage::real())
+        Self::with_storage(cc, Storage::real(), true)
     }
 
     /// App that never reads or writes the user's data folder (for tests).
     #[cfg(test)]
     pub fn new_test(cc: &eframe::CreationContext<'_>) -> Self {
-        Self::with_storage(cc, Storage::disabled())
+        Self::with_storage(cc, Storage::disabled(), false)
     }
 
-    fn with_storage(cc: &eframe::CreationContext<'_>, storage: Storage) -> Self {
+    /// Test app with real MIDI hardware access (but no user files).
+    #[cfg(test)]
+    pub fn new_test_midi(cc: &eframe::CreationContext<'_>) -> Self {
+        Self::with_storage(cc, Storage::disabled(), true)
+    }
+
+    fn with_storage(cc: &eframe::CreationContext<'_>, storage: Storage, use_midi: bool) -> Self {
         install_fonts(&cc.egui_ctx);
         let sizes = sizes_for(cc.egui_ctx.pixels_per_point());
         apply_style(&cc.egui_ctx, &sizes);
@@ -235,6 +245,12 @@ impl App {
         audio.send(Cmd::SetMetronome(settings.metronome));
         let recover = storage.read_autosave();
         let user_presets = storage.load_presets();
+        let input = InputHub::new(Some(cc.egui_ctx.clone()));
+        let midi = use_midi.then(|| {
+            let m = crate::midi_in::MidiDevices::new(input.sender());
+            m.channel.store(settings.midi_channel.min(16), Ordering::Relaxed);
+            m
+        });
         Self {
             autosave_snapshot: project.clone(),
             autosave_timer: 0.0,
@@ -266,7 +282,10 @@ impl App {
             export_dialog: None,
             kb_octave: 5,
             kb_held: vec![],
-            input: InputHub::new(Some(cc.egui_ctx.clone())),
+            input,
+            midi,
+            midi_seen: 0,
+            midi_flash: 0.0,
             vis: vis::Vis::default(),
             tut: tutorial::Tutorial::default(),
             rename: None,
@@ -623,6 +642,85 @@ impl App {
         }
     }
 
+    /// Hot-plug scan for MIDI devices (every 2 s) and activity light.
+    fn poll_midi(&mut self, ctx: &egui::Context) {
+        let Some(m) = &mut self.midi else { return };
+        let before: Vec<String> = m.connected().map(|p| p.name.clone()).collect();
+        m.poll(&self.settings.midi_disabled, std::time::Duration::from_secs(2));
+        let new: Vec<String> = m.connected().map(|p| p.name.clone()).filter(|n| !before.contains(n)).collect();
+        let lost = before.iter().find(|n| !m.is_connected(n)).cloned();
+        let act = m.activity.load(Ordering::Relaxed);
+        if act != self.midi_seen {
+            self.midi_seen = act;
+            self.midi_flash = ctx.input(|i| i.time);
+        }
+        if let Some(n) = new.first() {
+            self.set_status(format!("MIDI: {} CONNECTED - PLAY AWAY!", short_port(n)));
+        } else if let Some(n) = lost {
+            self.set_status(format!("MIDI: {} DISCONNECTED", short_port(&n)));
+        }
+        // keep scanning for hot-plugged devices even when idle
+        ctx.request_repaint_after(std::time::Duration::from_secs(2));
+    }
+
+    fn midi_menu(&mut self, ui: &mut egui::Ui) {
+        let Some(m) = &mut self.midi else {
+            ui.label("MIDI IS OFF IN THIS MODE");
+            return;
+        };
+        ui.label(RichText::new("MIDI INPUT").color(YELLOW));
+        if let Some(e) = &m.error {
+            ui.label(RichText::new(e).color(ORANGE));
+        }
+        let devices: Vec<String> = m.available.iter().map(|p| p.name.clone()).filter(|n| !n.to_uppercase().starts_with("SUPER8") && !n.to_uppercase().contains("MIDI THROUGH")).collect();
+        if devices.is_empty() {
+            ui.label(RichText::new("NO MIDI DEVICES FOUND.\nPLUG ONE IN - IT CONNECTS BY ITSELF.").color(LAVENDER));
+        }
+        let mut changed = false;
+        for d in devices {
+            let mut on = m.is_connected(&d);
+            if ui.checkbox(&mut on, short_port(&d)).on_hover_text(&d).changed() {
+                if on {
+                    self.settings.midi_disabled.retain(|x| x != &d);
+                    if let Err(e) = m.connect(&d) {
+                        self.status = format!("MIDI: COULD NOT OPEN {} ({e})", short_port(&d));
+                    }
+                } else {
+                    m.disconnect(&d);
+                    if !self.settings.midi_disabled.contains(&d) {
+                        self.settings.midi_disabled.push(d.clone());
+                    }
+                }
+                changed = true;
+            }
+        }
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("LISTEN ON").color(LAVENDER));
+            let mut ch = m.channel.load(Ordering::Relaxed);
+            let label = if ch == 0 { "ALL CHANNELS".to_string() } else { format!("CHANNEL {ch}") };
+            egui::ComboBox::from_id_salt("midi_ch").selected_text(label).show_ui(ui, |ui| {
+                if ui.selectable_value(&mut ch, 0, "ALL CHANNELS").clicked() {
+                    changed = true;
+                }
+                for c in 1..=16u8 {
+                    if ui.selectable_value(&mut ch, c, format!("CHANNEL {c}")).clicked() {
+                        changed = true;
+                    }
+                }
+            });
+            m.channel.store(ch, Ordering::Relaxed);
+            self.settings.midi_channel = ch;
+        });
+        if ui.button("RESCAN").clicked() {
+            m.force_rescan();
+        }
+        ui.label(RichText::new("NOTES PLAY THE SELECTED CHANNEL (AND RECORD WITH REC).\nDRUM CHANNELS: C1 = PAD 1, D1 = PAD 2...\nSUSTAIN PEDAL, PITCH BEND (+/-2) AND MOD WHEEL (VIBRATO) WORK TOO.").color(DARK_GREY));
+        if changed {
+            self.storage.save_settings(&self.settings);
+        }
+    }
+
     fn pick_midi(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("MIDI file", &["mid", "midi", "smf"]).pick_file() else { return };
         let res = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|d| midi_file::parse(&d));
@@ -884,18 +982,18 @@ impl App {
 
             // transport
             let playing = self.is_playing();
-            let play = chip_button(ui, playing, GREEN, "\u{25B6} PLAY").on_hover_text("SPACE");
+            let play = chip_button(ui, playing, GREEN, " \u{25B6} ").on_hover_text("PLAY / STOP (SPACE)");
             mark(ui, "transport", play.rect);
             if play.clicked() {
                 self.toggle_play();
             }
-            let stop = chip_button(ui, false, RED, "\u{25A0} STOP");
+            let stop = chip_button(ui, false, RED, " \u{25A0} ").on_hover_text("STOP + BACK TO THE PLAY MARKER");
             mark(ui, "transport", stop.rect);
             if stop.clicked() {
                 self.stop();
             }
             let blink = self.recording && (ui.input(|i| i.time) * 2.0) as i64 % 2 == 0;
-            let rec = chip_button(ui, self.recording, if blink { RED } else { DARK_RED }, "\u{25CF} REC")
+            let rec = chip_button(ui, self.recording, if blink { RED } else { DARK_RED }, " \u{25CF} ")
                 .on_hover_text("RECORD WHAT YOU PLAY INTO THE CURRENT PATTERN (CTRL+R)");
             mark(ui, "record", rec.rect);
             if rec.clicked() {
@@ -904,6 +1002,15 @@ impl App {
             rec.context_menu(|ui| {
                 ui.checkbox(&mut self.rec_quantize, "SNAP RECORDED NOTES TO THE GRID");
             });
+            let n_midi = self.midi.as_ref().map(|m| m.connected().count()).unwrap_or(0);
+            let lit = ui.input(|i| i.time) - self.midi_flash < 0.08;
+            let midi_col = if lit { WHITE } else if n_midi > 0 { GREEN } else { LAVENDER };
+            let midi_btn = ui.menu_button(RichText::new(if n_midi > 0 { "\u{25CF} MIDI" } else { "MIDI" }).color(midi_col), |ui| self.midi_menu(ui));
+            mark(ui, "midi", midi_btn.response.rect);
+            midi_btn.response.on_hover_text(if n_midi > 0 { "MIDI KEYBOARD CONNECTED" } else { "PLUG IN A MIDI KEYBOARD - IT CONNECTS AUTOMATICALLY" });
+            if lit {
+                ui.ctx().request_repaint();
+            }
             let met = chip_button(ui, self.settings.metronome, LAVENDER, "MET").on_hover_text("METRONOME CLICK (NEVER EXPORTED)");
             mark(ui, "metronome", met.rect);
             if met.clicked() {
@@ -1785,6 +1892,12 @@ const HELP: &[(&str, &str)] = &[
     ("F12", "PANIC: ALL NOTES OFF"),
 ];
 
+/// "Arturia KeyStep 37:Arturia KeyStep 37 MIDI 1 24:0" -> "ARTURIA KEYSTEP 37"
+fn short_port(name: &str) -> String {
+    let base = name.split(':').next().unwrap_or(name).trim();
+    base.to_uppercase().chars().take(28).collect()
+}
+
 impl Drop for App {
     fn drop(&mut self) {
         // a clean exit: nothing to recover next time
@@ -1807,6 +1920,7 @@ impl eframe::App for App {
 
         self.handle_keys(&ctx);
         self.handle_dropped_files(&ctx);
+        self.poll_midi(&ctx);
         self.process_input();
         if self.recording {
             ctx.request_repaint();
@@ -2175,6 +2289,59 @@ mod interaction_tests {
             ChannelKind::Synth(i) => assert_eq!(i.source, Source::Snes { sample: SampleId::User(uid) }),
             _ => panic!(),
         }
+    }
+
+    #[test]
+    #[ignore]
+    #[cfg(target_os = "linux")]
+    fn midi_keyboard_plays_and_records() {
+        use midir::os::unix::VirtualOutput;
+        let _turn = crate::midi_in::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let out = midir::MidiOutput::new("TEST KEYS").unwrap();
+        let mut kb = out.create_virtual("APP TEST KEYBOARD").unwrap();
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1360.0, 820.0))
+            .with_pixels_per_point(1.0)
+            .with_accessibility_check(false)
+            .build_eframe(|cc| App::new_test_midi(cc));
+        let wait = |h: &mut Harness<'static, App>, ms: u64| {
+            for _ in 0..ms / 16 {
+                std::thread::sleep(std::time::Duration::from_millis(16));
+                h.step();
+            }
+        };
+        h.run_steps(2);
+        let connected = h.state().midi.as_ref().unwrap().connected().any(|p| p.name.contains("APP TEST KEYBOARD"));
+        assert!(connected, "virtual keyboard auto-connected");
+        assert!(h.state().status.contains("CONNECTED"), "status: {}", h.state().status);
+
+        // play a note: the router holds it and the engine sounds it
+        let lead = h.state().project.channels[3].id;
+        h.state_mut().select_channel(lead);
+        kb.send(&[0x90, 67, 110]).unwrap();
+        wait(&mut h, 200);
+        assert!(h.state().input.router.is_holding());
+        assert!(h.state().meter(3) > 0.01, "lead channel is sounding");
+        kb.send(&[0xE0, 0x00, 0x60]).unwrap(); // bend up
+        kb.send(&[0x80, 67, 0]).unwrap();
+        wait(&mut h, 100);
+        assert!(!h.state().input.router.is_holding());
+
+        // record from MIDI into a fresh pattern
+        let id = h.state_mut().project.new_pattern();
+        h.state_mut().select_pattern(id);
+        h.state_mut().toggle_recording();
+        wait(&mut h, 200);
+        kb.send(&[0x90, 64, 90]).unwrap();
+        wait(&mut h, 300);
+        kb.send(&[0x80, 64, 0]).unwrap();
+        wait(&mut h, 100);
+        h.state_mut().stop();
+        h.run_steps(2);
+        let notes = h.state().project.pattern(id).unwrap().notes_for(lead).to_vec();
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert_eq!((notes[0].key, notes[0].vel), (64, 90));
+        drop(kb);
     }
 
     #[test]

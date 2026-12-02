@@ -55,14 +55,13 @@ Press `?` in the app to see every shortcut. The main ones: Space play/stop, Tab
 pattern/song mode, Z–M / Q–P play notes on your computer keyboard, Ctrl+Z/Y
 undo/redo, Ctrl+S save (`.s8`, JSON), Ctrl+E export.
 
-## Live input & MIDI (prepared, not yet connected)
-All live notes go through `src/input.rs`: sources send `InputEvent`s (note on/off,
-sustain pedal, all-notes-off) via a thread-safe `InputSender`, and a `Router`
-plays them on the selected channel (drum channels map C1 = pad 1). The computer
-keyboard already uses this path, and the MIDI message parser is written and tested.
-Hooking up a hardware MIDI keyboard only needs a port backend (e.g. the `midir`
-crate) that forwards messages — see the doc comment in `input::midi`. Events are
-timestamped so a future record mode can place them on the timeline.
+## MIDI keyboards
+Plug in any USB MIDI keyboard: it's connected automatically (hot-plug, via `midir`:
+ALSA / CoreMIDI / WinMM) and the **MIDI** button lights up. Notes play the selected
+channel (drum channels: C1 = pad 1) and record with REC; velocity, sustain pedal,
+pitch bend (±2 semitones) and mod wheel (vibrato) are supported. The MIDI menu lets
+you switch devices off or listen to a single MIDI channel. All live input flows
+through `src/input.rs`, so the computer keyboard and MIDI behave identically.
 
 ## Building on Linux without ALSA headers
 `cpal` needs to link `libasound`. If your distro is missing the dev package

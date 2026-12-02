@@ -31,6 +31,12 @@ pub struct Settings {
     pub recent: Vec<PathBuf>,
     #[serde(default)]
     pub metronome: bool,
+    /// MIDI devices the user switched off (everything else auto-connects)
+    #[serde(default)]
+    pub midi_disabled: Vec<String>,
+    /// 0 = omni, 1..16 = listen to one MIDI channel
+    #[serde(default)]
+    pub midi_channel: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -52,6 +58,10 @@ impl Storage {
     }
     pub fn disabled() -> Self {
         Self { root: None }
+    }
+    /// Real storage is also the signal to use real hardware (MIDI).
+    pub fn is_real(&self) -> bool {
+        self.root.is_some()
     }
     #[cfg(test)]
     pub fn at(dir: PathBuf) -> Self {

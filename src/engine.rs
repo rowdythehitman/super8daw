@@ -52,6 +52,10 @@ pub enum Cmd {
     SetMode(PlayMode),
     NoteOn { chan: u32, key: u8, vel: u8 },
     NoteOff { chan: u32, key: u8 },
+    /// live pitch bend in semitones for a channel (MIDI keyboards)
+    PitchBend { chan: u32, semis: f32 },
+    /// mod wheel 0..1: adds vibrato to a channel
+    ModWheel { chan: u32, amount: f32 },
     Panic,
     SetMetronome(bool),
 }
@@ -244,7 +248,7 @@ impl Voice {
     }
 
     /// 60 Hz driver update: envelopes, pitch effects, register writes.
-    fn frame(&mut self, inst: &Instrument, transpose: i32) {
+    fn frame(&mut self, inst: &Instrument, live: Live) {
         let ms = self.frames as f32 * 1000.0 / FRAME_HZ as f32;
         let e = &inst.env;
         // --- volume envelope
@@ -274,7 +278,11 @@ impl Voice {
                 self.pitch = (self.pitch - self.glide_step).max(self.target);
             }
         }
-        let mut p = self.pitch + inst.transpose as f32 + transpose as f32 + inst.fine / 100.0;
+        let mut p = self.pitch + inst.transpose as f32 + live.bend + inst.fine / 100.0;
+        if live.modw > 0.0 {
+            // mod wheel: up to 0.6 semitone vibrato at 6 Hz
+            p += live.modw * 0.6 * (ms / 1000.0 * 6.0 * std::f32::consts::TAU).sin();
+        }
         if inst.sweep.time_ms > 0.0 && ms < inst.sweep.time_ms {
             p += inst.sweep.semis * (1.0 - ms / inst.sweep.time_ms);
         }
@@ -398,6 +406,14 @@ struct ChanRt {
     peak: f32,
     trig_count: u32,
     last_key: u8,
+    live: Live,
+}
+
+/// Live performance controls applied on top of a channel's instrument.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+struct Live {
+    bend: f32,
+    modw: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -505,6 +521,16 @@ impl Engine {
             Cmd::NoteOn { chan, key, vel } => {
                 if let Some(ci) = self.project.channels.iter().position(|c| c.id == chan) {
                     self.note_on(ci, key, vel, f64::INFINITY, Src::Preview);
+                }
+            }
+            Cmd::PitchBend { chan, semis } => {
+                if let Some(ci) = self.project.channels.iter().position(|c| c.id == chan) {
+                    self.chans[ci].live.bend = semis;
+                }
+            }
+            Cmd::ModWheel { chan, amount } => {
+                if let Some(ci) = self.project.channels.iter().position(|c| c.id == chan) {
+                    self.chans[ci].live.modw = amount;
                 }
             }
             Cmd::NoteOff { chan, key } => {
@@ -655,7 +681,7 @@ impl Engine {
                     };
                     v.gain = pad.volume;
                     v.pan = pad.pan;
-                    v.frame(&layer.inst, 0);
+                    v.frame(&layer.inst, Live::default());
                     rt.voices.push(v);
                 }
             }
@@ -675,7 +701,7 @@ impl Engine {
                             v.kill();
                         }
                         let mut v = Voice::new(inst, first, vel, src, f64::INFINITY, sr, age, None, &project.samples);
-                        v.frame(inst, 0);
+                        v.frame(inst, Live::default());
                         rt.voices.push(v);
                         rt.arp_step = 1;
                     } else if let Some(v) = rt.voices.iter_mut().find(|v| v.gate) {
@@ -699,7 +725,7 @@ impl Engine {
                         }
                         let start = if glide > 0.0 { rt.last_pitch } else { None };
                         let mut v = Voice::new(inst, key, vel, src, end_tick, sr, age, start, &project.samples);
-                        v.frame(inst, 0);
+                        v.frame(inst, Live::default());
                         rt.voices.push(v);
                     }
                     rt.last_pitch = Some(key as f32);
@@ -721,7 +747,7 @@ impl Engine {
                         rt.voices[steal].kill();
                     }
                     let mut v = Voice::new(inst, key, vel, src, end_tick, sr, age, None, &project.samples);
-                    v.frame(inst, 0);
+                    v.frame(inst, Live::default());
                     rt.voices.push(v);
                 }
             }
@@ -892,6 +918,7 @@ impl Engine {
                 // ---- frame updates + render
                 let mut l = 0.0f32;
                 let mut r = 0.0f32;
+                let live = rt.live;
                 for v in &mut rt.voices {
                     if do_frame && !v.finished {
                         let inst = match (&ch.kind, v.pad) {
@@ -900,7 +927,7 @@ impl Engine {
                             _ => None,
                         };
                         match inst {
-                            Some(inst) if chip_matches(&v.chip, &inst.source) => v.frame(inst, 0),
+                            Some(inst) if chip_matches(&v.chip, &inst.source) => v.frame(inst, live),
                             _ => v.kill(),
                         }
                     }
@@ -1158,6 +1185,23 @@ mod tests {
         let mono: Vec<f32> = buf.chunks(2).map(|f| f[0]).skip(4800).collect();
         let crossings = mono.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count() as f64 / (mono.len() as f64 / 48000.0);
         assert!((crossings - 880.0).abs() < 10.0, "{crossings}");
+    }
+
+    #[test]
+    fn pitch_bend_bends() {
+        let mut p = Project::empty();
+        let inst = presets::preset("SINE PAD");
+        let id = p.add_channel("T", ChannelKind::Synth(inst));
+        let shared = Arc::new(Shared::new());
+        let mut e = Engine::new(Arc::new(p), 48000.0, shared);
+        e.handle(Cmd::NoteOn { chan: id, key: 69, vel: 127 });
+        e.handle(Cmd::PitchBend { chan: id, semis: 2.0 });
+        let mut buf = vec![0.0; 48000 * 2];
+        e.render(&mut buf);
+        let mono: Vec<f32> = buf.chunks(2).map(|f| f[0]).skip(4800).collect();
+        let f = mono.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count() as f64 / (mono.len() as f64 / 48000.0);
+        let want = 440.0 * 2f64.powf(2.0 / 12.0);
+        assert!((f - want).abs() < 4.0, "{f} vs {want}");
     }
 
     #[test]
