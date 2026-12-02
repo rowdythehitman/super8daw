@@ -1,0 +1,3 @@
+[env]
+# Only used when PKG_CONFIG_PATH is not already set; see build-support/pkgconfig/alsa.pc
+PKG_CONFIG_PATH = { value = "build-support/pkgconfig", relative = true }

@@ -1,0 +1,9 @@
+# Shim so cpal/alsa-sys can link against the ALSA *runtime* library on
+# systems without alsa-lib-devel (e.g. immutable distros like Bazzite).
+# alsa-sys ships pre-generated bindings, so no headers are required.
+# build.rs provides a libasound.so -> libasound.so.2 symlink if needed.
+Name: alsa
+Description: ALSA runtime shim
+Version: 1.2.0
+Libs: -lasound
+Cflags:
