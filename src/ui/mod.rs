@@ -120,6 +120,14 @@ impl MidiImport {
     }
 }
 
+/// A note being held while recording.
+struct OpenRec {
+    chan: u32,
+    key: u8,
+    vel: u8,
+    start: f64,
+}
+
 struct ExportDialog {
     format: Format,
     song: bool,
@@ -170,6 +178,10 @@ pub struct App {
     /// project found in the autosave file at startup (offer to recover it)
     recover: Option<Project>,
     midi_import: Option<MidiImport>,
+    /// live recording into the current pattern
+    pub recording: bool,
+    rec_open: Vec<OpenRec>,
+    pub rec_quantize: bool,
     confirm_new: bool,
     confirm_quit: bool,
     allow_close: bool,
@@ -249,6 +261,9 @@ impl App {
             closed_folders: Default::default(),
             lib_filter: String::new(),
             midi_import: None,
+            recording: false,
+            rec_open: vec![],
+            rec_quantize: true,
             confirm_new: false,
             confirm_quit: false,
             allow_close: false,
@@ -286,8 +301,90 @@ impl App {
     }
 
     pub fn stop(&mut self) {
+        if self.recording {
+            self.stop_recording();
+        }
         self.audio.send(Cmd::Stop);
         self.audio.send(Cmd::Seek(self.play_from));
+    }
+
+    /// Arm recording: plays the current pattern (looping) and captures what you play.
+    pub fn toggle_recording(&mut self) {
+        if self.recording {
+            self.stop_recording();
+            return;
+        }
+        if self.project.channel(self.sel_chan).is_none() {
+            self.set_status("SELECT A CHANNEL TO RECORD INTO");
+            return;
+        }
+        self.recording = true;
+        self.rec_open.clear();
+        self.set_song_mode(false);
+        self.audio.send(Cmd::SetMetronome(true));
+        if !self.is_playing() {
+            self.play_from = 0.0;
+            self.audio.send(Cmd::Play { mode: self.play_mode(), from: 0.0 });
+        }
+        let pat = self.project.pattern(self.sel_pattern).map(|p| p.name.clone()).unwrap_or_default();
+        let ch = self.project.channel(self.sel_chan).map(|c| c.name.clone()).unwrap_or_default();
+        self.set_status(format!("\u{25CF} RECORDING INTO {pat} / {ch} - PLAY SOME NOTES!"));
+    }
+
+    fn stop_recording(&mut self) {
+        let pos = self.audio.shared.pos();
+        for o in std::mem::take(&mut self.rec_open) {
+            self.write_recorded(o, pos);
+        }
+        self.recording = false;
+        self.audio.send(Cmd::SetMetronome(self.settings.metronome));
+        self.set_status("RECORDING STOPPED - CTRL+Z UNDOES THE WHOLE TAKE");
+    }
+
+    /// Current playback position (in ticks) when an input event happened.
+    fn rec_tick(&self, when: std::time::Instant) -> f64 {
+        let tps = self.project.bpm as f64 * PPQ as f64 / 60.0;
+        let age = when.elapsed().as_secs_f64();
+        let len = self.project.pattern(self.sel_pattern).map(|p| p.len as f64).unwrap_or(BAR as f64).max(1.0);
+        (self.audio.shared.pos() - age * tps).rem_euclid(len)
+    }
+
+    fn capture(&mut self, cmd: &Cmd, when: std::time::Instant) {
+        match *cmd {
+            Cmd::NoteOn { chan, key, vel } => {
+                let start = self.rec_tick(when);
+                self.rec_open.push(OpenRec { chan, key, vel, start });
+            }
+            Cmd::NoteOff { chan, key } => {
+                if let Some(i) = self.rec_open.iter().position(|o| o.chan == chan && o.key == key) {
+                    let o = self.rec_open.remove(i);
+                    let end = self.rec_tick(when);
+                    self.write_recorded(o, end);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn write_recorded(&mut self, o: OpenRec, end: f64) {
+        let snap = if self.rec_quantize { self.snap.ticks().max(1) } else { 1 };
+        let is_drums = self.project.channel(o.chan).is_some_and(|c| c.is_drums());
+        let Some(pat) = self.project.pattern_mut(self.sel_pattern) else { return };
+        let plen = pat.len.max(1);
+        let mut start = ((o.start / snap as f64).round() as u32 * snap) % plen;
+        let raw_len = if end >= o.start { end - o.start } else { plen as f64 - o.start + end };
+        let mut len = ((raw_len / snap as f64).round() as u32 * snap).max(snap);
+        if is_drums {
+            len = STEP;
+        }
+        if start >= plen {
+            start = 0;
+        }
+        len = len.min(plen - start).max(1);
+        let notes = pat.notes.entry(o.chan).or_default();
+        // replace an identical note instead of stacking duplicates on repeated passes
+        notes.retain(|n| !(n.start == start && n.key == o.key));
+        notes.push(Note { start, len, key: o.key, vel: o.vel });
     }
 
     pub fn seek(&mut self, ticks: f64) {
@@ -533,6 +630,7 @@ impl App {
                         Key::S => self.save(modifiers.shift),
                         Key::O => self.open(),
                         Key::E => self.export_dialog = Some(ExportDialog { format: Format::Wav, song: self.song_mode, loops: 1 }),
+                        Key::R => self.toggle_recording(),
                         _ => {}
                     }
                     continue;
@@ -592,6 +690,9 @@ impl App {
                 },
             };
             for cmd in self.input.router.route(&ev, target) {
+                if self.recording && self.is_playing() {
+                    self.capture(&cmd, ev.time);
+                }
                 self.audio.send(cmd);
             }
         }
@@ -688,6 +789,16 @@ impl App {
             if stop.clicked() {
                 self.stop();
             }
+            let blink = self.recording && (ui.input(|i| i.time) * 2.0) as i64 % 2 == 0;
+            let rec = chip_button(ui, self.recording, if blink { RED } else { DARK_RED }, "\u{25CF} REC")
+                .on_hover_text("RECORD WHAT YOU PLAY INTO THE CURRENT PATTERN (CTRL+R)");
+            mark(ui, "record", rec.rect);
+            if rec.clicked() {
+                self.toggle_recording();
+            }
+            rec.context_menu(|ui| {
+                ui.checkbox(&mut self.rec_quantize, "SNAP RECORDED NOTES TO THE GRID");
+            });
             let met = chip_button(ui, self.settings.metronome, LAVENDER, "MET").on_hover_text("METRONOME CLICK (NEVER EXPORTED)");
             mark(ui, "metronome", met.rect);
             if met.clicked() {
@@ -1478,6 +1589,7 @@ const HELP: &[(&str, &str)] = &[
     ("- / =", "KEYBOARD OCTAVE DOWN / UP"),
     ("CTRL+Z / CTRL+Y", "UNDO / REDO"),
     ("CTRL+S / CTRL+O", "SAVE / OPEN"),
+    ("CTRL+R", "RECORD INTO THE CURRENT PATTERN"),
     ("CTRL+E", "EXPORT WAV / MP3 / OGG"),
     ("PIANO ROLL", ""),
     ("LEFT CLICK", "ADD NOTE / SELECT + DRAG TO MOVE"),
@@ -1524,6 +1636,9 @@ impl eframe::App for App {
 
         self.handle_keys(&ctx);
         self.process_input();
+        if self.recording {
+            ctx.request_repaint();
+        }
 
         egui::Panel::top("top").frame(egui::Frame::new().fill(DARK_BLUE).inner_margin(egui::Margin::symmetric(4, 4))).show(ui, |ui| {
             self.top_bar(ui);
@@ -1575,7 +1690,7 @@ impl eframe::App for App {
                 }
             }
         }
-        let busy = ctx.input(|i| i.pointer.any_down()) || ctx.egui_wants_keyboard_input();
+        let busy = ctx.input(|i| i.pointer.any_down()) || ctx.egui_wants_keyboard_input() || self.recording;
         if !busy {
             self.undo_armed = false;
         }
@@ -1804,6 +1919,46 @@ mod interaction_tests {
         let before = lead_notes(h.state());
         click(&mut h, egui::pos2(700.0, 600.0), PointerButton::Primary);
         assert_eq!(lead_notes(h.state()), before + 3, "a triad is three notes");
+    }
+
+    #[test]
+    #[ignore]
+    fn record_a_note_from_the_keyboard() {
+        let mut h = harness(|a| {
+            a.view = View::Pattern;
+            // record into an empty pattern on the lead channel
+            let id = a.project.new_pattern();
+            a.select_pattern(id);
+        });
+        let lead = h.state().project.channels[3].id;
+        h.state_mut().select_channel(lead);
+        h.state_mut().toggle_recording();
+        assert!(h.state().recording);
+        let wait = |h: &mut Harness<'static, App>, ms: u64| {
+            for _ in 0..ms / 16 {
+                std::thread::sleep(std::time::Duration::from_millis(16));
+                h.step();
+            }
+        };
+        wait(&mut h, 300);
+        h.key_down(egui::Key::Z);
+        wait(&mut h, 400);
+        h.key_up(egui::Key::Z);
+        wait(&mut h, 100);
+        h.state_mut().stop();
+        h.run_steps(2);
+        assert!(!h.state().recording);
+        let a = h.state();
+        let notes = a.project.pattern(a.sel_pattern).unwrap().notes_for(lead).to_vec();
+        assert_eq!(notes.len(), 1, "one recorded note: {notes:?}");
+        assert_eq!(notes[0].key, 60);
+        // ~0.4 s at 140 bpm = ~90 ticks -> snapped to 1/16 steps (24 ticks)
+        assert!(notes[0].len >= 48 && notes[0].len <= 120, "len {}", notes[0].len);
+        assert_eq!(notes[0].start % STEP, 0);
+        let pat = a.sel_pattern;
+        h.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
+        h.run_steps(2);
+        assert!(h.state().project.pattern(pat).unwrap().notes_for(lead).is_empty(), "one undo removes the take");
     }
 
     #[test]
