@@ -41,9 +41,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build the Rust library (arm64)
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --release --lib
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          echo "Using NDK at $ANDROID_NDK_HOME"
+          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --release --lib
 
       - name: Signing key
         env:
