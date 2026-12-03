@@ -1,0 +1,84 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build the Rust library (arm64)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --release --lib
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SUPER8_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/super8.jks"
+            echo "SUPER8_KEYSTORE=$RUNNER_TEMP/super8.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No SUPER8_KEYSTORE_B64 secret: the APK is signed with a throwaway debug key, so it can't be installed over a previous build."
+          fi
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          SUPER8_KEYSTORE_PASSWORD: ${{ secrets.SUPER8_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Collect
+        run: cp android/app/build/outputs/apk/release/app-release.apk super8-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: super8-android-apk
+          path: super8-android.apk
+
+      - name: Publish as the "android-latest" release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest super8-android.apk \
+            --prerelease \
+            --target "${{ github.sha }}" \
+            --title "SUPER8 for Android (latest build)" \
+            --notes "Built from ${{ github.sha }} (run #${{ github.run_number }}). Download super8-android.apk on your phone and open it to install (allow installs from your browser when asked)."

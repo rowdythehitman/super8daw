@@ -19,6 +19,7 @@ use crate::input::{midi, InputEvent, InputHub, InputSource, Target};
 use crate::midi_file;
 use crate::sample_import::{self, Quality};
 use crate::chip::samples::SampleId;
+use crate::platform;
 use crate::presets;
 use crate::storage::{self, Settings, Storage, UserPreset};
 use crate::project::*;
@@ -139,6 +140,16 @@ struct SampleImport {
     layer: Option<(usize, usize)>,
 }
 
+/// What to do with a file once the user has picked it.
+#[derive(Clone, Copy, Debug)]
+enum FileJob {
+    Open,
+    Save { quit_after: bool },
+    ImportWav { chan: u32, layer: Option<(usize, usize)> },
+    ImportMidi,
+    Export { fmt: Format, song: bool, loops: u32 },
+}
+
 struct ExportDialog {
     format: Format,
     song: bool,
@@ -202,6 +213,11 @@ pub struct App {
     confirm_quit: bool,
     allow_close: bool,
     show_help: bool,
+    /// file picker requests waiting for an answer
+    file_jobs: Vec<(u32, FileJob)>,
+    next_job: u32,
+    /// close the app at the end of this frame (after SAVE + QUIT)
+    quit_requested: bool,
 }
 
 const KEYMAP: [(Key, i32); 29] = [
@@ -231,6 +247,7 @@ impl App {
 
     fn with_storage(cc: &eframe::CreationContext<'_>, storage: Storage, use_midi: bool) -> Self {
         install_fonts(&cc.egui_ctx);
+        platform::set_waker(&cc.egui_ctx);
         let sizes = sizes_for(cc.egui_ctx.pixels_per_point());
         apply_style(&cc.egui_ctx, &sizes);
         let project = presets::demo_project();
@@ -300,6 +317,9 @@ impl App {
             confirm_quit: false,
             allow_close: false,
             show_help: false,
+            file_jobs: vec![],
+            next_job: 1,
+            quit_requested: false,
         }
     }
 
@@ -521,48 +541,99 @@ impl App {
 
     // ---------------------------------------------------------------- files
 
+    /// Ask for a file through the platform picker; the answer arrives in `poll_files`.
+    fn request_file(&mut self, job: FileJob) {
+        let id = self.next_job;
+        self.next_job += 1;
+        let base = |s: &str| s.to_lowercase().replace(' ', "_");
+        match &job {
+            FileJob::Open => platform::pick_open(id, &platform::PROJECT),
+            FileJob::Save { .. } => platform::pick_save(id, &platform::PROJECT, &format!("{}.s8", base(&self.project.name))),
+            FileJob::ImportWav { .. } => platform::pick_open(id, &platform::WAV),
+            FileJob::ImportMidi => platform::pick_open(id, &platform::MIDI),
+            FileJob::Export { fmt, song, .. } => {
+                let name = if *song { self.project.name.clone() } else { self.project.pattern(self.sel_pattern).map(|p| p.name.clone()).unwrap_or_default() };
+                let filter = match fmt {
+                    Format::Wav => platform::WAV,
+                    Format::Mp3 => platform::MP3,
+                    Format::Ogg => platform::OGG,
+                };
+                platform::pick_save(id, &filter, &format!("{}.{}", base(&name), fmt.ext()));
+            }
+        }
+        self.file_jobs.push((id, job));
+    }
+
+    /// Handle files the user picked (desktop: last frame; Android: whenever the picker returns).
+    fn poll_files(&mut self) {
+        for (id, path) in platform::take_results() {
+            let Some(i) = self.file_jobs.iter().position(|(j, _)| *j == id) else { continue };
+            let (_, job) = self.file_jobs.remove(i);
+            let Some(path) = path else { continue };
+            match job {
+                FileJob::Open => self.open_path(path),
+                FileJob::Save { quit_after } => {
+                    if self.write_project(path) && quit_after {
+                        self.quit_requested = true;
+                    }
+                }
+                FileJob::ImportWav { chan, layer } => self.begin_sample_import(chan, layer, Some(path)),
+                FileJob::ImportMidi => self.load_midi(path),
+                FileJob::Export { fmt, song, loops } => self.run_export(fmt, song, loops, path),
+            }
+        }
+    }
+
     fn save(&mut self, save_as: bool) {
-        let path = if save_as || self.path.is_none() {
-            rfd::FileDialog::new()
-                .add_filter("SUPER8 project", &["s8"])
-                .set_file_name(format!("{}.s8", self.project.name.to_lowercase()))
-                .save_file()
-        } else {
-            self.path.clone()
-        };
-        let Some(mut path) = path else { return };
-        if path.extension().is_none() {
+        self.save_then(save_as, false);
+    }
+
+    /// Save (asking for a file if needed); `quit_after` closes the app once it's saved.
+    fn save_then(&mut self, save_as: bool, quit_after: bool) {
+        match self.path.clone() {
+            Some(p) if !save_as => {
+                if self.write_project(p) && quit_after {
+                    self.quit_requested = true;
+                }
+            }
+            _ => self.request_file(FileJob::Save { quit_after }),
+        }
+    }
+
+    fn write_project(&mut self, mut path: PathBuf) -> bool {
+        if !platform::is_uri(&path) && path.extension().is_none() {
             path.set_extension("s8");
         }
-        match serde_json::to_string_pretty(&self.project).map_err(|e| e.to_string()).and_then(|s| std::fs::write(&path, s).map_err(|e| e.to_string())) {
+        match serde_json::to_string_pretty(&self.project).map_err(|e| e.to_string()).and_then(|s| platform::write_file(&path, s.as_bytes())) {
             Ok(()) => {
-                self.set_status(format!("SAVED {}", path.display()));
+                self.set_status(format!("SAVED {}", platform::display_name(&path).to_uppercase()));
                 self.remember_recent(&path);
                 self.path = Some(path);
                 self.saved = Some(self.project.clone());
+                true
             }
-            Err(e) => self.set_status(format!("SAVE FAILED: {e}")),
+            Err(e) => {
+                self.set_status(format!("SAVE FAILED: {e}"));
+                false
+            }
         }
     }
 
     fn open(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("SUPER8 project", &["s8", "json"]).pick_file() else { return };
-        self.open_path(path);
+        self.request_file(FileJob::Open);
     }
 
     /// Ask for a WAV (unless `path` is given) and open the sample import dialog.
     pub fn begin_sample_import(&mut self, chan: u32, layer: Option<(usize, usize)>, path: Option<PathBuf>) {
-        let path = match path {
-            Some(p) => p,
-            None => match rfd::FileDialog::new().add_filter("WAV audio", &["wav", "wave"]).pick_file() {
-                Some(p) => p,
-                None => return,
-            },
+        let Some(path) = path else {
+            self.request_file(FileJob::ImportWav { chan, layer });
+            return;
         };
-        match sample_import::read_wav(&path) {
+        match platform::local_copy(&path).and_then(|p| sample_import::read_wav(&p)) {
             Ok(wav) => {
                 let is_drums = self.project.channel(chan).is_some_and(|c| c.is_drums());
-                let name: String = path.file_stem().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_else(|| "SAMPLE".into()).chars().take(12).collect();
+                let stem = platform::display_stem(&path).to_uppercase();
+                let name: String = if stem.is_empty() { "SAMPLE".into() } else { stem }.chars().take(12).collect();
                 let opts = sample_import::Options {
                     name,
                     max_secs: if is_drums { 2.0 } else { 6.0 },
@@ -622,20 +693,7 @@ impl App {
                     let chan = self.sel_chan;
                     self.begin_sample_import(chan, None, Some(path));
                 }
-                "mid" | "midi" | "smf" => {
-                    let res = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|d| midi_file::parse(&d));
-                    match res {
-                        Ok(song) if !song.parts.is_empty() => {
-                            let name = path.file_stem().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_else(|| "MIDI".into());
-                            let choices = song.parts.iter().map(|_| midi_file::PartChoice { include: true, preset: String::new() }).collect();
-                            let mut imp = MidiImport { name, song, choices, style: midi_file::Style::Mixed, new_project: true, set_tempo: true };
-                            imp.guess_all();
-                            self.midi_import = Some(imp);
-                        }
-                        Ok(_) => self.set_status("THAT MIDI FILE HAS NO NOTES"),
-                        Err(e) => self.set_status(format!("MIDI IMPORT FAILED: {e}")),
-                    }
-                }
+                "mid" | "midi" | "smf" => self.load_midi(path),
                 "s8" | "json" => self.open_path(path),
                 _ => self.set_status(format!("CAN'T IMPORT .{} FILES (TRY WAV, MID OR S8)", ext.to_uppercase())),
             }
@@ -722,12 +780,16 @@ impl App {
     }
 
     fn pick_midi(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("MIDI file", &["mid", "midi", "smf"]).pick_file() else { return };
-        let res = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|d| midi_file::parse(&d));
+        self.request_file(FileJob::ImportMidi);
+    }
+
+    fn load_midi(&mut self, path: PathBuf) {
+        let res = platform::read_file(&path).and_then(|d| midi_file::parse(&d));
         match res {
             Ok(song) if song.parts.is_empty() => self.set_status("THAT MIDI FILE HAS NO NOTES"),
             Ok(song) => {
-                let name = path.file_stem().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_else(|| "MIDI".into());
+                let stem = platform::display_stem(&path).to_uppercase();
+                let name = if stem.is_empty() { "MIDI".into() } else { stem };
                 let choices = song.parts.iter().map(|_| midi_file::PartChoice { include: true, preset: String::new() }).collect();
                 let mut imp = MidiImport { name, song, choices, style: midi_file::Style::Mixed, new_project: true, set_tempo: true };
                 imp.guess_all();
@@ -772,14 +834,15 @@ impl App {
     }
 
     fn open_path(&mut self, path: PathBuf) {
-        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str::<Project>(&s).map_err(|e| e.to_string())) {
+        let text = platform::read_file(&path).and_then(|b| String::from_utf8(b).map_err(|_| "not a SUPER8 project".to_string()));
+        match text.and_then(|s| serde_json::from_str::<Project>(&s).map_err(|e| e.to_string())) {
             Ok(p) => {
                 self.load_project(p, Some(path.clone()));
                 self.remember_recent(&path);
-                self.set_status(format!("OPENED {}", path.display()));
+                self.set_status(format!("OPENED {}", platform::display_name(&path).to_uppercase()));
             }
             Err(e) => {
-                if !path.exists() {
+                if platform::is_uri(&path) || !path.exists() {
                     self.settings.recent.retain(|p| p != &path);
                     self.storage.save_settings(&self.settings);
                 }
@@ -789,25 +852,25 @@ impl App {
     }
 
     fn start_export(&mut self, fmt: Format, song: bool, loops: u32) {
-        let name = if song { self.project.name.to_lowercase() } else {
-            self.project.pattern(self.sel_pattern).map(|p| p.name.to_lowercase()).unwrap_or_default()
-        };
-        let Some(mut path) = rfd::FileDialog::new()
-            .add_filter(fmt.label(), &[fmt.ext()])
-            .set_file_name(format!("{}.{}", name.replace(' ', "_"), fmt.ext()))
-            .save_file()
-        else {
-            return;
-        };
-        if path.extension().is_none() {
-            path.set_extension(fmt.ext());
-        }
+        self.request_file(FileJob::Export { fmt, song, loops });
+    }
+
+    fn run_export(&mut self, fmt: Format, song: bool, loops: u32, dest: PathBuf) {
         let project = Arc::new(self.project.clone());
         let mode = if song { PlayMode::Song } else { PlayMode::Pattern(self.sel_pattern) };
         let progress = Arc::new(AtomicU32::new(0));
         let pr = progress.clone();
         let handle = std::thread::spawn(move || {
-            export::export(project, mode, loops, fmt, &path, |f| pr.store(f.to_bits(), Ordering::Relaxed)).map(|_| path)
+            let report = |f: f32| pr.store(f.to_bits(), Ordering::Relaxed);
+            if platform::is_uri(&dest) {
+                // render to a temp file, then hand it to Android's storage
+                let tmp = platform::temp_dir().join(format!("super8_export.{}", fmt.ext()));
+                let r = export::export(project, mode, loops, fmt, &tmp, report).and_then(|_| platform::copy_file_to(&tmp, &dest));
+                let _ = std::fs::remove_file(&tmp);
+                r.map(|_| dest)
+            } else {
+                export::export(project, mode, loops, fmt, &dest, report).map(|_| dest)
+            }
         });
         self.export_job = Some(ExportJob { progress, handle: Some(handle) });
         self.set_status("EXPORTING...");
@@ -929,7 +992,7 @@ impl App {
                 ui.add_enabled_ui(!recent.is_empty(), |ui| {
                     ui.menu_button("OPEN RECENT", |ui| {
                         for p in recent {
-                            let name = p.file_name().map(|s| s.to_string_lossy().to_uppercase()).unwrap_or_default();
+                            let name = platform::display_name(&p).to_uppercase();
                             if ui.button(name).on_hover_text(p.display().to_string()).clicked() {
                                 ui.close();
                                 self.open_path(p);
@@ -1586,7 +1649,7 @@ impl App {
     fn status_bar(&mut self, ui: &mut egui::Ui) {
         mark(ui, "status", ui.max_rect());
         ui.horizontal_centered(|ui| {
-            let name = self.path.as_ref().and_then(|p| p.file_name()).map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "UNSAVED".into());
+            let name = self.path.as_ref().map(|p| platform::display_name(p)).unwrap_or_else(|| "UNSAVED".into());
             ui.label(RichText::new(format!("{}{}", name.to_uppercase(), if self.is_dirty() { " *" } else { "" })).color(PEACH));
             ui.separator();
             ui.label(RichText::new(&self.status).color(YELLOW));
@@ -1624,22 +1687,27 @@ impl App {
                 ui.label("YOU HAVE UNSAVED CHANGES.");
                 ui.horizontal(|ui| {
                     if chip_button(ui, true, GREEN, "SAVE + QUIT").clicked() {
-                        self.save(false);
-                        if !self.is_dirty() {
-                            self.allow_close = true;
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                        }
+                        self.save_then(false, true);
                         self.confirm_quit = false;
                     }
                     if chip_button(ui, true, RED, "QUIT").clicked() {
-                        self.allow_close = true;
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        self.quit_requested = true;
+                        self.confirm_quit = false;
                     }
                     if ui.button("CANCEL").clicked() {
                         self.confirm_quit = false;
                     }
                 });
             });
+        }
+        if self.quit_requested {
+            self.quit_requested = false;
+            self.allow_close = true;
+            // a clean exit: nothing to recover next time
+            self.storage.clear_autosave();
+            if !platform::quit() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
         }
         if self.confirm_new {
             egui::Window::new("NEW PROJECT").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -1855,7 +1923,7 @@ impl App {
                 let res = job.handle.take().unwrap().join().unwrap_or_else(|_| Err("export thread crashed".into()));
                 self.export_job = None;
                 match res {
-                    Ok(p) => self.set_status(format!("EXPORTED {}", p.display())),
+                    Ok(p) => self.set_status(format!("EXPORTED {}", platform::display_name(&p).to_uppercase())),
                     Err(e) => self.set_status(format!("EXPORT FAILED: {e}")),
                 }
             } else {
@@ -1926,6 +1994,7 @@ impl eframe::App for App {
 
         self.handle_keys(&ctx);
         self.handle_dropped_files(&ctx);
+        self.poll_files();
         self.poll_midi(&ctx);
         self.process_input();
         if self.recording {

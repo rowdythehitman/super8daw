@@ -90,6 +90,13 @@ where
                     engine.handle(cmd);
                 }
             }
+            if crate::platform::audio_paused() {
+                // app in the background: silence, and the song waits where it is
+                for s in data.iter_mut() {
+                    *s = T::from_sample(0.0);
+                }
+                return;
+            }
             let frames = data.len() / channels.max(1);
             if scratch.len() < frames * 2 {
                 scratch.resize(frames * 2, 0.0);

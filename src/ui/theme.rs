@@ -108,6 +108,19 @@ pub fn apply_style(ctx: &egui::Context, s: &Sizes) {
         sp.menu_margin = egui::Margin::same(4);
         sp.scroll.bar_width = 8.0;
         sp.scroll.floating = false;
+        if crate::platform::MOBILE {
+            // finger-sized targets: taller buttons, more room between them
+            sp.item_spacing = egui::vec2(6.0, 6.0);
+            sp.button_padding = egui::vec2(8.0, 6.0);
+            sp.interact_size = egui::vec2(32.0, (line + 14.0).max(30.0));
+            sp.slider_width = 130.0;
+            sp.icon_width = line * 1.1;
+            sp.icon_width_inner = line * 0.6;
+            sp.window_margin = egui::Margin::same(10);
+            sp.menu_margin = egui::Margin::same(8);
+            sp.scroll.bar_width = 14.0;
+            style.interaction.tooltip_delay = 10.0; // no hover on a touch screen
+        }
 
         let v = &mut style.visuals;
         v.dark_mode = true;

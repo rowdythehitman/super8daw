@@ -1,0 +1,55 @@
+// The Rust library (libsuper8daw.so) is built first by cargo-ndk into
+// src/main/jniLibs (see .github/workflows/android.yml or ../build-android.sh).
+plugins {
+    id 'com.android.application'
+}
+
+def versionNameFromCargo = {
+    def m = (file('../../Cargo.toml').text =~ /(?m)^version\s*=\s*"([^"]+)"/)
+    m.find() ? m.group(1) : '0.0.0'
+}()
+
+android {
+    namespace 'io.github.super8daw.super8'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.super8daw.super8'
+        minSdk 26
+        targetSdk 34
+        // CI passes the run number so every build can be installed over the last one
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName versionNameFromCargo
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('SUPER8_KEYSTORE')
+            if (ks != null && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv('SUPER8_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SUPER8_KEY_ALIAS') ?: 'super8'
+                keyPassword System.getenv('SUPER8_KEY_PASSWORD') ?: System.getenv('SUPER8_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // no keystore configured: fall back to the debug key so the APK still installs
+            signingConfig signingConfigs.release.storeFile != null ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+}
