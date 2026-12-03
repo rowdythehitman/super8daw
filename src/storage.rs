@@ -37,6 +37,9 @@ pub struct Settings {
     /// 0 = omni, 1..16 = listen to one MIDI channel
     #[serde(default)]
     pub midi_channel: u8,
+    /// UI zoom (1.0 = normal); mostly for phones
+    #[serde(default)]
+    pub ui_scale: Option<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

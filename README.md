@@ -16,6 +16,31 @@ flatpak install --user dist/super8-1.0.0-x86_64.flatpak
 Then launch **SUPER8** from your app menu (or `flatpak run io.github.super8daw.Super8`).
 `.s8` projects open in SUPER8 when double-clicked. See `packaging/flatpak/README.md` for details.
 
+## Android
+This fork also builds an Android app (landscape, arm64, Android 8+). Every push to
+`main` runs the **Android APK** GitHub workflow and publishes `super8-android.apk` on the
+[android-latest release](../../releases/tag/android-latest): open that page on your phone,
+download the APK and install it.
+
+Made for touch screens:
+* **Round menu button** (bottom right): tap it then tap an item, or press it and slide
+  round the ring and let go on an item. PLAY/STOP, REC, UNDO/REDO, PAT/SONG, KEYS,
+  DRAW/ERASE/SELECT tool, LIBRARY, and big pop-up FILE / EDIT / VIEW / SETUP menus.
+* **DRAW / ERASE / SELECT** tools replace right-click and shift. Two fingers scroll and pinch-zoom.
+* **Hold a note** in the piano roll for *move mode* (yellow outline): drag anywhere on the
+  screen to move it and hear it while your finger stays out of the way; tap to finish.
+* **KEYS**: an on-screen multi-touch keyboard (drum pads on drum channels) that plays and records.
+* The **EDIT** menu has the piano roll's keyboard-only commands (select all, copy, paste,
+  duplicate, transpose, delete).
+* Files go through Android's file picker (open/save `.s8`, import WAV/MIDI, export
+  WAV/MP3/OGG anywhere), and **FILE > DEMO SONGS** has the example songs built in.
+* The visualizer is full screen; the back button closes menus; autosave runs every 15 s,
+  and audio pauses when the app goes to the background. **SETUP > SCREEN SIZE** scales the UI.
+
+Build it locally with `./build-android.sh` (needs the NDK, SDK, JDK 17, gradle and
+`cargo-ndk`). Try the touch UI on desktop with `SUPER8_MOBILE=1 cargo run`.
+USB MIDI keyboards aren't supported on Android yet.
+
 ## Sound engine (chip emulation)
 * **NES 2A03 APU**: two pulse duties (12.5/25/50/75%), triangle, 15-bit LFSR noise
   (hiss + metallic mode) and 1-bit delta DPCM. They're clocked in real CPU cycles,

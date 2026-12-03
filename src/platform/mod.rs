@@ -17,7 +17,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// True on phones/tablets: touch-first layout, no hover, no hardware keys.
-pub const MOBILE: bool = cfg!(target_os = "android");
+/// `SUPER8_MOBILE=1` turns the mobile UI on for desktop testing.
+pub fn mobile() -> bool {
+    static M: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *M.get_or_init(|| cfg!(target_os = "android") || std::env::var_os("SUPER8_MOBILE").is_some_and(|v| v != "0"))
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Filter {

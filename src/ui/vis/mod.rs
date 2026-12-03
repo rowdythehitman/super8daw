@@ -583,6 +583,23 @@ pub fn show(app: &mut super::App, ctx: &egui::Context) {
     let vis = &mut app.vis;
     vis.render(&snap, &hits, &chan_hits, dt);
     let tex = vis.upload(ctx);
+    if crate::platform::mobile() {
+        // phones: the visualizer takes over the whole screen
+        let screen = ctx.viewport_rect();
+        egui::Area::new(egui::Id::unique("super8_vis_full")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
+            ui.set_min_size(screen.size());
+            ui.painter().rect_filled(screen, 0.0, theme::NIGHT);
+            let inner = ctx.content_rect().shrink(4.0);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| vis.window_ui(ui, tex));
+            let h = ui.spacing().interact_size.y + 8.0;
+            let close = egui::Rect::from_min_size(egui::pos2(inner.right() - 110.0, inner.top() + 4.0), egui::vec2(106.0, h));
+            if ui.put(close, egui::Button::new(egui::RichText::new("X CLOSE").color(theme::BLACK)).fill(theme::YELLOW)).clicked() {
+                vis.open = false;
+            }
+        });
+        ctx.request_repaint();
+        return;
+    }
     ctx.show_viewport_immediate(
         ViewportId::from_hash_of("super8_visualizer"),
         ViewportBuilder::default()

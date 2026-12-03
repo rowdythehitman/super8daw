@@ -19,6 +19,8 @@ pub enum InputSource {
     ComputerKeyboard,
     /// A MIDI input port (index into the list of connected ports).
     Midi(u8),
+    /// The on-screen keyboard (touch screens).
+    Touch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

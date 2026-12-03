@@ -14,6 +14,8 @@ enum Drag {
     Select { from: Pos2 },
     Velocity,
     Keys(u8),
+    /// move mode: the selection follows the finger's movement from `from`, wherever it is on screen
+    Relative { origin: Vec<(usize, Note)>, anchor: Note, from: Pos2, last_key: u8, moved: bool },
 }
 
 pub struct State {
@@ -30,6 +32,12 @@ pub struct State {
     pub ghosts: bool,
     preview: Vec<(u32, u8)>,
     pub brush: Brush,
+    /// touch: hold a note to enter move mode (drag anywhere, tap to finish)
+    pub move_mode: bool,
+    /// touch: where/when a note was pressed (to detect a hold)
+    hold: Option<(f64, Pos2)>,
+    /// touch: notes before this gesture, restored if a second finger turns it into a pan/zoom
+    touch_undo: Option<Vec<Note>>,
 }
 
 /// What a click in the piano roll draws: one note or a whole chord.
@@ -80,7 +88,8 @@ impl Default for State {
             scroll_x: 0.0,
             top_key: 88.0,
             zoom: 18.0 / STEP as f32,
-            key_h: 12.0,
+            // finger-sized rows on touch screens (pinch to change)
+            key_h: if crate::platform::mobile() { 20.0 } else { 12.0 },
             selection: HashSet::new(),
             drag: None,
             last_len: STEP * 2,
@@ -90,6 +99,9 @@ impl Default for State {
             ghosts: true,
             preview: vec![],
             brush: Brush::Single,
+            move_mode: false,
+            hold: None,
+            touch_undo: None,
         }
     }
 }
@@ -121,7 +133,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let playing = app.is_playing();
 
     // ------------------------------------------------------------ toolbar
-    let toolbar = ui.horizontal(|ui| {
+    let toolbar = super::toolbar_row(ui, "pr_toolbar", |ui| {
+        super::mobile::tool_buttons(app, ui, false);
         let pat = app.project.pattern(pat_id).unwrap();
         let (r, _) = ui.allocate_exact_size(vec2(8.0, ui.spacing().interact_size.y), Sense::hover());
         ui.painter().rect_filled(r, 0.0, pico(pat.color));
@@ -206,14 +219,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     });
 
-    super::mark(ui, "pr_toolbar", toolbar.response.rect);
+    super::mark(ui, "pr_toolbar", toolbar);
 
     // ------------------------------------------------------------ layout
     let avail = ui.available_rect_before_wrap();
     let (full, resp) = ui.allocate_exact_size(avail.size(), Sense::click_and_drag());
     let kb_w = 46.0;
     let ruler_h = 16.0;
-    let vel_h = 64.0;
+    let vel_h = if crate::platform::mobile() { 40.0 } else { 64.0 };
     let grid = Rect::from_min_max(pos2(full.left() + kb_w, full.top() + ruler_h), pos2(full.right(), full.bottom() - vel_h - 4.0));
     let ruler = Rect::from_min_max(pos2(grid.left(), full.top()), pos2(grid.right(), grid.top()));
     let keys = Rect::from_min_max(pos2(full.left(), grid.top()), pos2(grid.left(), grid.bottom()));
@@ -227,6 +240,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let kh = st.key_h;
 
     // ------------------------------------------------------------ scrolling / zoom
+    if let Some(mt) = ui.input(|i| i.multi_touch()).filter(|_| resp.contains_pointer() || st.touch_undo.is_some()) {
+        // two fingers: pan (and pinch, below) instead of editing
+        st.scroll_x = (st.scroll_x - mt.translation_delta.x / st.zoom).max(0.0);
+        st.top_key = (st.top_key + mt.translation_delta.y / kh).clamp(12.0, 127.0);
+        // vertical pinch = taller / shorter rows
+        st.key_h = (st.key_h * mt.zoom_delta_2d.y.clamp(0.8, 1.25)).clamp(8.0, 40.0);
+    }
     if resp.hovered() {
         let (scroll, zoom, shift) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.modifiers.shift));
         if zoom != 1.0 {
@@ -431,14 +451,55 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             i.modifiers,
         )
     });
+    let (mut pressed1, mut pressed2, mut down1, mut down2, mut mods) = (pressed1, pressed2, down1, down2, mods);
+    let touch = crate::platform::mobile();
+    let mut new_notes: Option<Vec<Note>> = None;
+    let mut previews: Vec<Cmd> = vec![];
+    if touch && ui.input(|i| i.multi_touch()).is_some() {
+        // a second finger landed: this is a pan/zoom, undo whatever the first one started
+        if let Some(orig) = st.touch_undo.take() {
+            new_notes = Some(orig);
+        }
+        if st.drag.is_some() {
+            st.drag = None;
+            for (c, k) in st.preview.drain(..) {
+                previews.push(Cmd::NoteOff { chan: c, key: k });
+            }
+        }
+        st.erasing = false;
+        st.hold = None;
+        (pressed1, pressed2, down1, down2) = (false, false, false, false);
+    } else if touch && !down1 && !down2 {
+        st.touch_undo = None;
+    }
+    if touch && pressed1 && hover.is_some_and(|p| full.contains(p)) && resp.hovered() {
+        st.touch_undo = Some(notes.clone());
+    }
+    let over_grid = hover.is_some_and(|p| grid.contains(p));
+    super::mobile::remap(app.mob.tool, touch && !st.move_mode && (over_grid || st.erasing), &mut pressed1, &mut pressed2, &mut down1, &mut down2, &mut mods);
     let in_rect = |r: Rect| hover.is_some_and(|p| r.contains(p)) && resp.hovered();
     let hit_note = |p: Pos2, st: &State| -> Option<usize> {
         let t = t_of(p.x, st);
         let k = k_of(p.y, st);
         notes.iter().enumerate().rev().find(|(_, n)| n.key == k && (n.start as f64) <= t && t < (n.end() as f64).max(n.start as f64 + 3.0 / st.zoom as f64)).map(|(i, _)| i)
     };
-    let mut new_notes: Option<Vec<Note>> = None;
-    let mut previews: Vec<Cmd> = vec![];
+    // ------------------------------------------------------------ move mode (touch)
+    if st.move_mode {
+        if st.selection.is_empty() {
+            st.move_mode = false;
+        } else if pressed1 && hover.is_some_and(|p| full.contains(p)) && resp.hovered() {
+            let p = hover.unwrap();
+            let origin: Vec<(usize, Note)> = st.selection.iter().filter_map(|&j| notes.get(j).map(|n| (j, *n))).collect();
+            if let Some(&(_, anchor)) = origin.first() {
+                st.drag = Some(Drag::Relative { origin, anchor, from: p, last_key: anchor.key, moved: false });
+                previews.push(Cmd::NoteOn { chan: chan_id, key: anchor.key, vel: anchor.vel });
+                st.preview.push((chan_id, anchor.key));
+            }
+            pressed1 = false; // don't add notes while moving
+        } else {
+            pressed1 = false;
+        }
+    }
 
     // cursor feedback
     if let Some(p) = hover {
@@ -468,6 +529,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         }
                         let n = notes[i];
                         let origin: Vec<(usize, Note)> = st.selection.iter().map(|&j| (j, notes[j])).collect();
+                        if touch {
+                            st.hold = Some((ui.input(|i| i.time), p));
+                        }
                         if x_of(n.end() as f64, st) - p.x < 6.0 {
                             st.drag = Some(Drag::Resize { origin, anchor: n });
                         } else {
@@ -530,6 +594,29 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             }
         } else {
             st.erasing = false;
+        }
+    }
+
+    // hold a note (without moving) to enter move mode
+    if let (Some((t0, p0)), Some(p)) = (st.hold, hover) {
+        if !down1 || (p - p0).length() > 10.0 {
+            st.hold = None;
+        } else if ui.input(|i| i.time) - t0 > 0.4 {
+            st.hold = None;
+            if let Some(Drag::Move { origin, anchor, .. } | Drag::Resize { origin, anchor }) = st.drag.clone() {
+                // put the notes back where they were and follow the finger from here
+                let mut v = new_notes.take().unwrap_or_else(|| notes.clone());
+                for (i, n) in &origin {
+                    if let Some(x) = v.get_mut(*i) {
+                        *x = *n;
+                    }
+                }
+                new_notes = Some(v);
+                st.move_mode = true;
+                st.drag = Some(Drag::Relative { origin, anchor, from: p, last_key: anchor.key, moved: true });
+            }
+        } else {
+            ui.ctx().request_repaint();
         }
     }
 
@@ -607,6 +694,35 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         new_notes = Some(out);
                     }
                 }
+                Drag::Relative { origin, anchor, from, last_key, moved } => {
+                    let moved = moved || (p - from).length() > 10.0;
+                    let dt_raw = ((p.x - from.x) / st.zoom) as f64;
+                    let mut dt = snap_round(anchor.start as f64 + dt_raw, snap) - anchor.start as i64;
+                    let mut dk = (-(p.y - from.y) / kh).round() as i32;
+                    for (_, n) in &origin {
+                        dt = dt.max(-(n.start as i64));
+                        dt = dt.min(pat_len as i64 - 1 - n.start as i64);
+                        dk = dk.clamp(-(n.key as i32), 127 - n.key as i32);
+                    }
+                    let mut v = new_notes.take().unwrap_or_else(|| notes.clone());
+                    for (i, n) in &origin {
+                        if let Some(x) = v.get_mut(*i) {
+                            x.start = (n.start as i64 + dt) as u32;
+                            x.key = if is_drums { (n.key as i32 + dk) as u8 } else { scale.snap((n.key as i32 + dk) as u8) };
+                        }
+                    }
+                    let nk = if is_drums { (anchor.key as i32 + dk) as u8 } else { scale.snap((anchor.key as i32 + dk) as u8) };
+                    let mut lk = last_key;
+                    if nk != last_key {
+                        previews.push(Cmd::NoteOff { chan: chan_id, key: last_key });
+                        previews.push(Cmd::NoteOn { chan: chan_id, key: nk, vel: anchor.vel });
+                        st.preview.retain(|&(_, k)| k != last_key);
+                        st.preview.push((chan_id, nk));
+                        lk = nk;
+                    }
+                    st.drag = Some(Drag::Relative { origin, anchor, from, last_key: lk, moved });
+                    new_notes = Some(v);
+                }
                 Drag::Keys(k) => {
                     let nk = k_of(p.y, st);
                     if nk != k && keys.contains(p) {
@@ -621,6 +737,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     if released1 || (!down1 && st.drag.is_some()) {
+        // a tap (no drag) in move mode finishes it
+        if let Some(Drag::Relative { moved: false, .. }) = st.drag {
+            st.move_mode = false;
+        }
         if let Some(Drag::Select { from }) = st.drag.clone() {
             if let Some(p) = hover {
                 let r = Rect::from_two_pos(from, p);

@@ -4,6 +4,7 @@
 
 mod drums;
 mod mixer;
+pub(crate) mod mobile;
 mod piano_roll;
 mod playlist;
 mod sound;
@@ -218,6 +219,8 @@ pub struct App {
     next_job: u32,
     /// close the app at the end of this frame (after SAVE + QUIT)
     quit_requested: bool,
+    /// touch-screen UI state (radial menu, sheets, on-screen keys)
+    pub(crate) mob: mobile::State,
 }
 
 const KEYMAP: [(Key, i32); 29] = [
@@ -254,6 +257,7 @@ impl App {
         let audio = Audio::start(Arc::new(project.clone()));
         let status = match &audio.error {
             Some(e) => format!("NO AUDIO OUTPUT ({e}) - EXPORT STILL WORKS"),
+            None if platform::mobile() => "TAP \u{25B6} (OR THE ROUND MENU BUTTON) TO PLAY THE DEMO SONG".to_string(),
             None => format!("AUDIO OK {} HZ - PRESS SPACE TO PLAY THE DEMO SONG", audio.sample_rate),
         };
         let sel_chan = project.channels.get(3).map(|c| c.id).unwrap_or(0);
@@ -320,6 +324,7 @@ impl App {
             file_jobs: vec![],
             next_job: 1,
             quit_requested: false,
+            mob: mobile::State::default(),
         }
     }
 
@@ -957,7 +962,7 @@ impl App {
                 is_drums: self.project.channel(self.sel_chan).is_some_and(|c| c.is_drums()),
                 drum_base: match ev.source {
                     // Z, S, X... hit pads 0, 1, 2... regardless of octave
-                    InputSource::ComputerKeyboard => (self.kb_octave * 12).clamp(0, 127) as u8,
+                    InputSource::ComputerKeyboard | InputSource::Touch => (self.kb_octave * 12).clamp(0, 127) as u8,
                     InputSource::Midi(_) => midi::DRUM_BASE_NOTE,
                 },
             };
@@ -973,11 +978,32 @@ impl App {
     // ---------------------------------------------------------------- panels
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal_centered(|ui| {
-            // logo tile
-            let (r, _) = ui.allocate_exact_size(egui::vec2(self.sizes.body * 6.5, ui.spacing().interact_size.y), egui::Sense::hover());
-            ui.painter().rect_filled(r, 0.0, RED);
-            ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "SUPER8", font(&self.sizes), WHITE);
+        if platform::mobile() {
+            // a phone is too narrow for everything: swipe the bar sideways
+            egui::ScrollArea::horizontal()
+                .id_salt("topbar")
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                .show(ui, |ui| ui.horizontal(|ui| self.top_bar_items(ui)));
+        } else {
+            ui.horizontal_centered(|ui| self.top_bar_items(ui));
+        }
+    }
+
+    fn top_bar_items(&mut self, ui: &mut egui::Ui) {
+        let mobile = platform::mobile();
+        {
+            if mobile {
+                let lib = chip_button(ui, self.mob.library, PEACH, "LIB").on_hover_text("CHANNELS + PATTERN LIBRARY");
+                mark(ui, "library", lib.rect);
+                if lib.clicked() {
+                    self.mob.library = !self.mob.library;
+                }
+            } else {
+                // logo tile
+                let (r, _) = ui.allocate_exact_size(egui::vec2(self.sizes.body * 6.5, ui.spacing().interact_size.y), egui::Sense::hover());
+                ui.painter().rect_filled(r, 0.0, RED);
+                ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "SUPER8", font(&self.sizes), WHITE);
+            }
 
             let file_menu = ui.menu_button("FILE", |ui| {
                 if ui.button("NEW PROJECT").clicked() {
@@ -1022,6 +1048,14 @@ impl App {
                     ui.close();
                     self.load_project(presets::demo_project(), None);
                 }
+                ui.menu_button("DEMO SONGS", |ui| {
+                    for (i, (name, _)) in mobile::DEMO_SONGS.iter().enumerate() {
+                        if ui.button(*name).clicked() {
+                            ui.close();
+                            mobile::load_demo(self, i);
+                        }
+                    }
+                });
                 ui.separator();
                 if ui.button(RichText::new("START TUTORIAL").color(YELLOW)).clicked() {
                     ui.close();
@@ -1071,14 +1105,16 @@ impl App {
             rec.context_menu(|ui| {
                 ui.checkbox(&mut self.rec_quantize, "SNAP RECORDED NOTES TO THE GRID");
             });
-            let n_midi = self.midi.as_ref().map(|m| m.connected().count()).unwrap_or(0);
-            let lit = ui.input(|i| i.time) - self.midi_flash < 0.08;
-            let midi_col = if lit { WHITE } else if n_midi > 0 { GREEN } else { LAVENDER };
-            let midi_btn = ui.menu_button(RichText::new(if n_midi > 0 { "\u{25CF} MIDI" } else { "MIDI" }).color(midi_col), |ui| self.midi_menu(ui));
-            mark(ui, "midi", midi_btn.response.rect);
-            midi_btn.response.on_hover_text(if n_midi > 0 { "MIDI KEYBOARD CONNECTED" } else { "PLUG IN A MIDI KEYBOARD - IT CONNECTS AUTOMATICALLY" });
-            if lit {
-                ui.ctx().request_repaint();
+            if !cfg!(target_os = "android") {
+                let n_midi = self.midi.as_ref().map(|m| m.connected().count()).unwrap_or(0);
+                let lit = ui.input(|i| i.time) - self.midi_flash < 0.08;
+                let midi_col = if lit { WHITE } else if n_midi > 0 { GREEN } else { LAVENDER };
+                let midi_btn = ui.menu_button(RichText::new(if n_midi > 0 { "\u{25CF} MIDI" } else { "MIDI" }).color(midi_col), |ui| self.midi_menu(ui));
+                mark(ui, "midi", midi_btn.response.rect);
+                midi_btn.response.on_hover_text(if n_midi > 0 { "MIDI KEYBOARD CONNECTED" } else { "PLUG IN A MIDI KEYBOARD - IT CONNECTS AUTOMATICALLY" });
+                if lit {
+                    ui.ctx().request_repaint();
+                }
             }
             let met = chip_button(ui, self.settings.metronome, LAVENDER, "MET").on_hover_text("METRONOME CLICK (NEVER EXPORTED)");
             mark(ui, "metronome", met.rect);
@@ -1148,8 +1184,16 @@ impl App {
             if visb.clicked() {
                 self.vis.open = !self.vis.open;
             }
+            if mobile {
+                let keys = chip_button(ui, self.mob.keys, PINK, "KEYS").on_hover_text("ON-SCREEN KEYBOARD");
+                mark(ui, "keys_btn", keys.rect);
+                if keys.clicked() {
+                    self.mob.keys = !self.mob.keys;
+                }
+            }
 
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let layout = if mobile { egui::Layout::left_to_right(egui::Align::Center) } else { egui::Layout::right_to_left(egui::Align::Center) };
+            ui.with_layout(layout, |ui| {
                 let (l, r) = self.audio.shared.master_meter();
                 let (rect, _) = ui.allocate_exact_size(egui::vec2(80.0, 14.0), egui::Sense::hover());
                 let top = egui::Rect::from_min_max(rect.min, egui::pos2(rect.right(), rect.center().y - 1.0));
@@ -1160,7 +1204,7 @@ impl App {
                 ui.add(egui::Slider::new(&mut self.project.master, 0.0..=1.0).show_value(false))
                     .on_hover_text("MASTER VOLUME");
             });
-        });
+        }
     }
 
     fn channel_rack(&mut self, ui: &mut egui::Ui) {
@@ -1654,7 +1698,9 @@ impl App {
             ui.separator();
             ui.label(RichText::new(&self.status).color(YELLOW));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(format!("KEYS: Z-M / Q-P PLAY NOTES  OCT {} (-/=)", self.kb_octave)).color(LAVENDER));
+                if !platform::mobile() {
+                    ui.label(RichText::new(format!("KEYS: Z-M / Q-P PLAY NOTES  OCT {} (-/=)", self.kb_octave)).color(LAVENDER));
+                }
             });
         });
     }
@@ -1966,6 +2012,19 @@ const HELP: &[(&str, &str)] = &[
     ("F12", "PANIC: ALL NOTES OFF"),
 ];
 
+/// An editor toolbar: one row, swipeable sideways on phones. Returns its rect.
+pub(crate) fn toolbar_row(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) -> egui::Rect {
+    if platform::mobile() {
+        egui::ScrollArea::horizontal()
+            .id_salt(id)
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .show(ui, |ui| ui.horizontal(add).response.rect)
+            .inner
+    } else {
+        ui.horizontal(add).response.rect
+    }
+}
+
 /// "Arturia KeyStep 37:Arturia KeyStep 37 MIDI 1 24:0" -> "ARTURIA KEYSTEP 37"
 fn short_port(name: &str) -> String {
     let base = name.split(':').next().unwrap_or(name).trim();
@@ -1984,6 +2043,10 @@ impl Drop for App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        let zoom = self.settings.ui_scale.unwrap_or(1.0).clamp(0.5, 2.0);
+        if (ctx.zoom_factor() - zoom).abs() > 1e-3 {
+            ctx.set_zoom_factor(zoom);
+        }
         let ppp = ctx.pixels_per_point();
         if (ppp - self.sizes.ppp).abs() > 1e-3 {
             self.sizes = sizes_for(ppp);
@@ -1992,6 +2055,10 @@ impl eframe::App for App {
         let before = self.project.clone();
         self.status_time += ctx.input(|i| i.stable_dt) as f64;
 
+        let mobile = platform::mobile();
+        if mobile {
+            mobile::begin_frame(self, &ctx);
+        }
         self.handle_keys(&ctx);
         self.handle_dropped_files(&ctx);
         self.poll_files();
@@ -2007,12 +2074,20 @@ impl eframe::App for App {
         egui::Panel::bottom("status").frame(egui::Frame::new().fill(NIGHT).inner_margin(egui::Margin::symmetric(6, 2))).show(ui, |ui| {
             self.status_bar(ui);
         });
-        egui::Panel::left("left").resizable(true).default_size(230.0).frame(egui::Frame::new().fill(DEEP).inner_margin(egui::Margin::same(4))).show(ui, |ui| {
-            self.channel_rack(ui);
-            ui.add_space(6.0);
-            self.pattern_list(ui);
-        });
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(NIGHT).inner_margin(egui::Margin::same(4))).show(ui, |ui| match self.view {
+        if mobile && self.mob.keys {
+            let h = (ctx.content_rect().height() * 0.3).clamp(90.0, 200.0);
+            egui::Panel::bottom("keys").exact_size(h).frame(egui::Frame::new().fill(DEEP).inner_margin(egui::Margin::same(4))).show(ui, |ui| {
+                mobile::keys_panel(self, ui);
+            });
+        }
+        if !mobile || self.mob.library {
+            egui::Panel::left("left").resizable(true).default_size(if mobile { 260.0 } else { 230.0 }).frame(egui::Frame::new().fill(DEEP).inner_margin(egui::Margin::same(4))).show(ui, |ui| {
+                self.channel_rack(ui);
+                ui.add_space(6.0);
+                self.pattern_list(ui);
+            });
+        }
+        let central = egui::CentralPanel::default().frame(egui::Frame::new().fill(NIGHT).inner_margin(egui::Margin::same(4))).show(ui, |ui| match self.view {
             View::Pattern => {
                 let drums = self.project.channel(self.sel_chan).is_some_and(|c| c.is_drums());
                 if drums && !self.dr.force_piano_roll {
@@ -2025,9 +2100,21 @@ impl eframe::App for App {
             View::Sound => sound::show(self, ui),
             View::Mix => mixer::show(self, ui),
         });
+        self.mob.anchor = Some(central.response.rect);
         self.dialogs(&ctx);
         tutorial::show(self, &ctx);
         vis::show(self, &ctx);
+        if mobile {
+            mobile::sheets(self, &ctx);
+            mobile::radial(self, &ctx);
+        }
+        if self.pr.move_mode {
+            if self.view == View::Pattern {
+                mobile::move_mode_outline(&ctx, &self.sizes);
+            } else {
+                self.pr.move_mode = false;
+            }
+        }
 
         // ---- history + audio sync
         if self.project != before {
@@ -2043,7 +2130,8 @@ impl eframe::App for App {
         }
         // ---- autosave (once a minute, only when something changed)
         self.autosave_timer += ctx.input(|i| i.stable_dt) as f64;
-        if self.autosave_timer > 60.0 {
+        // phones kill background apps without warning: save more often there
+        if self.autosave_timer > if mobile { 15.0 } else { 60.0 } {
             self.autosave_timer = 0.0;
             if self.project != self.autosave_snapshot && self.recover.is_none() {
                 if self.storage.write_autosave(&self.project).is_ok() {
@@ -2106,6 +2194,54 @@ mod screenshots {
         let dir = std::path::Path::new("/tmp/s8shots");
         std::fs::create_dir_all(dir).unwrap();
         img.save(dir.join(format!("{name}.png"))).unwrap();
+    }
+
+    /// Phone-sized shots of the touch UI: `SUPER8_MOBILE=1 cargo test phone_views -- --ignored`
+    #[test]
+    #[ignore]
+    fn phone_views() {
+        assert!(platform::mobile(), "run with SUPER8_MOBILE=1");
+        let phone = |name: &str, setup: &dyn Fn(&mut App)| {
+            let mut h = Harness::builder()
+                .with_size(egui::vec2(873.0, 393.0))
+                .with_pixels_per_point(2.75)
+                .with_accessibility_check(false)
+                .wgpu()
+                .build_eframe(|cc| App::new_test(cc));
+            setup(h.state_mut());
+            h.run_steps(4);
+            let img = h.render().expect("render");
+            let dir = std::path::Path::new("/tmp/s8shots");
+            std::fs::create_dir_all(dir).unwrap();
+            img.save(dir.join(format!("phone_{name}.png"))).unwrap();
+        };
+        phone("playlist", &|_| {});
+        phone("piano", &|a| a.view = View::Pattern);
+        phone("piano_keys", &|a| {
+            a.view = View::Pattern;
+            a.mob.keys = true;
+        });
+        phone("drums_keys", &|a| {
+            a.view = View::Pattern;
+            a.sel_chan = a.project.channels.iter().find(|c| c.is_drums()).unwrap().id;
+            a.mob.keys = true;
+        });
+        phone("library", &|a| a.mob.library = true);
+        phone("sound", &|a| a.view = View::Sound);
+        phone("mixer", &|a| a.view = View::Mix);
+        phone("ring", &|a| mobile::open_ring_for_test(a));
+        phone("file_sheet", &|a| a.mob.sheet = Some(mobile::Sheet::File));
+        phone("edit_sheet", &|a| {
+            a.view = View::Pattern;
+            a.mob.sheet = Some(mobile::Sheet::Edit);
+        });
+        phone("setup_sheet", &|a| a.mob.sheet = Some(mobile::Sheet::Settings));
+        phone("vis", &|a| a.vis.open = true);
+        phone("move_mode", &|a| {
+            a.view = View::Pattern;
+            a.pr.move_mode = true;
+            a.pr.selection.insert(0);
+        });
     }
 
     #[test]

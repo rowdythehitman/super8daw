@@ -50,8 +50,8 @@ jobs:
           KEYSTORE_B64: ${{ secrets.SUPER8_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/super8.jks"
-            echo "SUPER8_KEYSTORE=$RUNNER_TEMP/super8.jks" >> "$GITHUB_ENV"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/super8.p12"
+            echo "SUPER8_KEYSTORE=$RUNNER_TEMP/super8.p12" >> "$GITHUB_ENV"
           else
             echo "::warning::No SUPER8_KEYSTORE_B64 secret: the APK is signed with a throwaway debug key, so it can't be installed over a previous build."
           fi

@@ -27,6 +27,7 @@ android {
             def ks = System.getenv('SUPER8_KEYSTORE')
             if (ks != null && file(ks).exists()) {
                 storeFile file(ks)
+                storeType 'pkcs12'
                 storePassword System.getenv('SUPER8_KEYSTORE_PASSWORD')
                 keyAlias System.getenv('SUPER8_KEY_ALIAS') ?: 'super8'
                 keyPassword System.getenv('SUPER8_KEY_PASSWORD') ?: System.getenv('SUPER8_KEYSTORE_PASSWORD')

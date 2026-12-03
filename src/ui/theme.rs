@@ -108,7 +108,7 @@ pub fn apply_style(ctx: &egui::Context, s: &Sizes) {
         sp.menu_margin = egui::Margin::same(4);
         sp.scroll.bar_width = 8.0;
         sp.scroll.floating = false;
-        if crate::platform::MOBILE {
+        if crate::platform::mobile() {
             // finger-sized targets: taller buttons, more room between them
             sp.item_spacing = egui::vec2(6.0, 6.0);
             sp.button_padding = egui::vec2(8.0, 6.0);

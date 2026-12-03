@@ -28,7 +28,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let f = font(&app.sizes);
     let steps = (pat.len / STEP).max(1) as usize;
 
-    ui.horizontal(|ui| {
+    super::toolbar_row(ui, "dr_toolbar", |ui| {
+        super::mobile::tool_buttons(app, ui, true);
         let (r, _) = ui.allocate_exact_size(vec2(8.0, ui.spacing().interact_size.y), Sense::hover());
         ui.painter().rect_filled(r, 0.0, pico(pat.color));
         ui.label(egui::RichText::new(&pat.name).color(WHITE));
@@ -44,13 +45,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             app.view = super::View::Sound;
         }
         ui.separator();
-        ui.label(egui::RichText::new("CLICK = HIT   SHIFT+CLICK = ACCENT   RIGHT = ERASE").color(LAVENDER));
+        if !crate::platform::mobile() {
+            ui.label(egui::RichText::new("CLICK = HIT   SHIFT+CLICK = ACCENT   RIGHT = ERASE").color(LAVENDER));
+        }
     });
     ui.add_space(4.0);
 
     let name_w = 120.0;
     let tool_w = 48.0;
-    let row_h = 24.0;
+    let row_h = if crate::platform::mobile() { 36.0 } else { 24.0 };
     let avail_w = ui.available_width() - name_w - tool_w - 8.0;
     let cell_w = (avail_w / steps as f32).clamp(14.0, 34.0).floor();
     let grid_w = cell_w * steps as f32;
@@ -67,6 +70,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             i.pointer.hover_pos(),
         )
     });
+    let (mut pressed1, mut pressed2, mut shift) = (pressed1, pressed2, shift);
+    if crate::platform::mobile() {
+        let (mut d1, mut d2, mut m) = (false, false, egui::Modifiers { shift, ..Default::default() });
+        super::mobile::remap(app.mob.tool, true, &mut pressed1, &mut pressed2, &mut d1, &mut d2, &mut m);
+        shift = m.shift;
+    }
     if !down {
         app.dr.paint = None;
         if let Some((c, k)) = app.dr.preview.take() {

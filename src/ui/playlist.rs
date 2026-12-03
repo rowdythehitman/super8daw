@@ -37,7 +37,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let snap = app.snap.ticks().max(PPQ);
     let playing = app.is_playing();
 
-    ui.horizontal(|ui| {
+    super::toolbar_row(ui, "pl_toolbar", |ui| {
+        super::mobile::tool_buttons(app, ui, false);
         ui.label(egui::RichText::new("PLAYLIST").color(BLUE));
         ui.separator();
         let sel = app.project.pattern(app.sel_pattern);
@@ -76,7 +77,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             app.project.loop_on = false;
         }
         ui.separator();
-        ui.label(egui::RichText::new("RIGHT CLICK = DELETE  CTRL+DRAG = COPY  DOUBLE CLICK = EDIT").color(LAVENDER));
+        if crate::platform::mobile() {
+            ui.label(egui::RichText::new("TAP = PLACE  DOUBLE TAP = EDIT  TWO FINGERS = SCROLL / ZOOM").color(LAVENDER));
+        } else {
+            ui.label(egui::RichText::new("RIGHT CLICK = DELETE  CTRL+DRAG = COPY  DOUBLE CLICK = EDIT").color(LAVENDER));
+        }
     });
 
     let avail = ui.available_rect_before_wrap();
@@ -93,6 +98,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let lh = st.lane_h;
 
     // scrolling / zoom
+    if let Some(mt) = ui.input(|i| i.multi_touch()).filter(|_| resp.contains_pointer()) {
+        st.scroll_x = (st.scroll_x - mt.translation_delta.x / st.zoom).max(0.0);
+        st.scroll_y = (st.scroll_y - mt.translation_delta.y).max(0.0);
+    }
     if resp.hovered() {
         let (scroll, zoom, shift) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.modifiers.shift));
         if zoom != 1.0 {
@@ -252,6 +261,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             i.modifiers,
         )
     });
+    let (mut pressed1, mut pressed2, mut down1, mut down2, mut mods) = (pressed1, pressed2, down1, down2, mods);
+    let touch = crate::platform::mobile();
+    if touch && ui.input(|i| i.multi_touch()).is_some() {
+        // two fingers = scroll/zoom, never place or move clips
+        st.drag = None;
+        st.erasing = false;
+        (pressed1, pressed2, down1, down2) = (false, false, false, false);
+    }
+    let over = hover.is_some_and(|p| area.contains(p));
+    super::mobile::remap(app.mob.tool, touch && (over || st.erasing), &mut pressed1, &mut pressed2, &mut down1, &mut down2, &mut mods);
     let hit = |p: egui::Pos2, st: &State, clips: &[Clip]| -> Option<usize> {
         let t = t_of(p.x, st);
         let l = lane_of(p.y, st);
