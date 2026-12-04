@@ -802,8 +802,11 @@ impl Engine {
                     } else {
                         self.pos = self.loop_start + (self.pos - self.loop_len).min(1.0);
                         self.release_seq(false);
-                        let pos = self.pos;
-                        self.ev_idx = self.events.partition_point(|e| e.tick < pos);
+                        // search from the loop start, not the (slightly overshot)
+                        // new pos: a note exactly on the loop start would
+                        // otherwise count as already played and be skipped
+                        let start = self.loop_start;
+                        self.ev_idx = self.events.partition_point(|e| e.tick < start);
                     }
                 }
             }
@@ -1222,6 +1225,24 @@ mod tests {
             min_seen = min_seen.min(pos);
         }
         assert!(min_seen < 4.2 * BAR as f64, "never wrapped back to the loop start");
+    }
+
+    #[test]
+    fn note_on_loop_start_retriggers_every_loop() {
+        let mut p = Project::empty();
+        let id = p.add_channel("T", ChannelKind::Synth(Instrument::default()));
+        let mut notes = std::collections::BTreeMap::new();
+        notes.insert(id, vec![Note { start: 0, len: STEP, key: 60, vel: 100 }]);
+        p.patterns.push(Pattern { id: 1000, name: "P".into(), color: 0, len: BAR, notes, folder: None });
+        let shared = Arc::new(Shared::new());
+        let mut e = Engine::new(Arc::new(p), 48000.0, shared);
+        e.handle(Cmd::Play { mode: PlayMode::Pattern(1000), from: 0.0 });
+        // one bar at 140 bpm is ~1.71 s; render ~6 s => at least 3 full loops
+        let mut buf = vec![0.0; 1000 * 2];
+        for _ in 0..288 {
+            e.render(&mut buf);
+        }
+        assert!(e.chans[0].trig_count >= 4, "only {} triggers: loop-start note skipped", e.chans[0].trig_count);
     }
 
     #[test]
